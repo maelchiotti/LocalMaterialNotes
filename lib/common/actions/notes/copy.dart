@@ -19,25 +19,7 @@ Future<void> copyNote(
   bool alreadyAuthenticated = false,
   bool selectFormat = false,
 }) async {
-  if (!alreadyAuthenticated && !await authenticateIfRequired(context, [note])) {
-    return;
-  }
-
-  if (!context.mounted) {
-    return;
-  }
-
-  final format = await _format(context, selectFormat);
-
-  if (format == null) {
-    return;
-  }
-
-  await Clipboard.setData(ClipboardData(text: format.format(note)));
-
-  if (context.mounted) {
-    SnackBarUtils().show(context, text: context.l.snack_bar_copied(1));
-  }
+  await _copy(context, [note], alreadyAuthenticated: alreadyAuthenticated, selectFormat: selectFormat);
 }
 
 /// Copies the titles and the contents of the [notes] to the clipboard.
@@ -46,7 +28,17 @@ Future<void> copyNote(
 ///
 /// If [selectFormat] is `true`, asks the user for the format, otherwise copies them as plain text.
 Future<void> copyNotes(BuildContext context, {required List<Note> notes, bool selectFormat = false}) async {
-  if (!await authenticateIfRequired(context, notes)) {
+  await _copy(context, notes, alreadyAuthenticated: false, selectFormat: selectFormat);
+}
+
+/// Copies the [notes] to the clipboard, after the authentication and the choice of the format if needed.
+Future<void> _copy(
+  BuildContext context,
+  List<Note> notes, {
+  required bool alreadyAuthenticated,
+  required bool selectFormat,
+}) async {
+  if (!alreadyAuthenticated && !await authenticateIfRequired(context, notes)) {
     return;
   }
 
@@ -56,7 +48,8 @@ Future<void> copyNotes(BuildContext context, {required List<Note> notes, bool se
 
   final format = await _format(context, selectFormat);
 
-  if (format == null) {
+  // The context is unmounted if the editor was locked while the user was choosing the format
+  if (format == null || !context.mounted) {
     return;
   }
 

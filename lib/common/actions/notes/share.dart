@@ -6,6 +6,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../../models/note/note.dart';
 import '../../../models/note/note_format.dart';
 import '../../extensions/build_context_extension.dart';
+import '../../ui/snack_bar_utils.dart';
 import '../../widgets/notes/note_format_sheet.dart';
 import '../authentication.dart';
 
@@ -20,25 +21,13 @@ Future<void> shareNote(
   bool alreadyAuthenticated = false,
   bool selectFormat = false,
 }) async {
-  if (!alreadyAuthenticated && !await authenticateIfRequired(context, [note])) {
-    return;
-  }
-
-  if (!context.mounted) {
-    return;
-  }
-
-  final choice = await _choice(context, selectFormat);
-
-  if (choice == null) {
-    return;
-  }
-
-  if (choice.asFile) {
-    await _shareFiles([note], choice.format, subject: note.title);
-  } else {
-    await SharePlus.instance.share(ShareParams(text: choice.format.format(note), subject: note.title));
-  }
+  await _share(
+    context,
+    [note],
+    subject: note.title,
+    alreadyAuthenticated: alreadyAuthenticated,
+    selectFormat: selectFormat,
+  );
 }
 
 /// Shares the [notes] (titles and contents).
@@ -49,7 +38,24 @@ Future<void> shareNote(
 ///
 /// If [selectFormat] is `true`, asks the user for the format, as text or as files, otherwise shares them as plain text.
 Future<void> shareNotes(BuildContext context, {required List<Note> notes, bool selectFormat = false}) async {
-  if (!await authenticateIfRequired(context, notes)) {
+  await _share(
+    context,
+    notes,
+    subject: context.l.action_share_subject(notes.length),
+    alreadyAuthenticated: false,
+    selectFormat: selectFormat,
+  );
+}
+
+/// Shares the [notes] with the [subject], after the authentication and the choice of the format if needed.
+Future<void> _share(
+  BuildContext context,
+  List<Note> notes, {
+  required String subject,
+  required bool alreadyAuthenticated,
+  required bool selectFormat,
+}) async {
+  if (!alreadyAuthenticated && !await authenticateIfRequired(context, notes)) {
     return;
   }
 
@@ -59,17 +65,27 @@ Future<void> shareNotes(BuildContext context, {required List<Note> notes, bool s
 
   final choice = await _choice(context, selectFormat);
 
+  // The context is unmounted if the editor was locked while the user was choosing the format
   if (choice == null || !context.mounted) {
     return;
   }
 
-  final subject = context.l.action_share_subject(notes.length);
-
   if (choice.asFile) {
     await _shareFiles(notes, choice.format, subject: subject);
-  } else {
-    await SharePlus.instance.share(ShareParams(text: choice.format.formatAll(notes), subject: subject));
+
+    return;
   }
+
+  final text = choice.format.formatAll(notes);
+
+  // The share plugin throws if the text is empty
+  if (text.isEmpty) {
+    SnackBarUtils().show(context, text: context.l.snack_bar_share_empty);
+
+    return;
+  }
+
+  await SharePlus.instance.share(ShareParams(text: text, subject: subject));
 }
 
 /// Returns how to share the notes: the choice of the user if [selectFormat], as plain text otherwise.

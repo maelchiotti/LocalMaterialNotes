@@ -1371,6 +1371,10 @@
       }
     }
   },
+  "snack_bar_share_empty": "There is nothing to share.",
+  "@snack_bar_share_empty": {
+    "description": "Snack bar informing that the notes cannot be shared as text because they have no title and no content."
+  },
   "snack_bar_import_success": "The backup was successfully imported.",
   "@snack_bar_import_success": {
     "description": "Snack bar informing that the backup was successfully imported."
