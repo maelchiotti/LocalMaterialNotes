@@ -51,7 +51,7 @@ class _EditorState extends ConsumerState<EditorPage> {
   void initState() {
     super.initState();
 
-    appLifecycleListener = AppLifecycleListener(onPause: savePendingNote);
+    appLifecycleListener = AppLifecycleListener(onPause: () => unawaited(savePendingNote()));
     currentNoteNotifier.addListener(onCurrentNoteChanged);
 
     // If this is a new note, force the editor to be in edit mode on first build
@@ -65,12 +65,7 @@ class _EditorState extends ConsumerState<EditorPage> {
     appLifecycleListener.dispose();
     currentNoteNotifier.removeListener(onCurrentNoteChanged);
 
-    savePendingNote(globalRef);
-
-    // ignore: riverpod_lint/avoid_ref_inside_state_dispose
-    globalRef.read(notesProvider(status: NoteStatus.available).notifier).removeEmpty();
-    // ignore: riverpod_lint/avoid_ref_inside_state_dispose
-    globalRef.read(notesProvider(status: NoteStatus.archived).notifier).removeEmpty();
+    unawaited(saveAndRemoveEmpty());
 
     fleatherControllerNotifier.value = null;
     _fleatherController?.dispose();
@@ -82,15 +77,45 @@ class _EditorState extends ConsumerState<EditorPage> {
     editorFocusNode.requestFocus();
   }
 
-  /// If a save is waiting to happen, performs it immediately.
-  void savePendingNote([WidgetRef? widgetRef]) {
+  /// Saves the pending changes, then removes the empty notes.
+  ///
+  /// The empty notes are listed before the save, as a note created while it is in progress is empty but must be kept.
+  /// They are only removed once the save is finished: until then, a new note can still be empty in the database.
+  ///
+  /// Uses the global reference, as the one of this page cannot be used once it is disposed.
+  Future<void> saveAndRemoveEmpty() async {
+    final availableNotifier = globalRef.read(notesProvider(status: NoteStatus.available).notifier);
+    final archivedNotifier = globalRef.read(notesProvider(status: NoteStatus.archived).notifier);
+    final emptyAvailableNotes = availableNotifier.getEmpty();
+    final emptyArchivedNotes = archivedNotifier.getEmpty();
+
+    // The lists can miss the note of this editor, or hold an outdated copy of it that still has some content
     final note = pendingNote;
-    if (note == null) {
+    if (note != null && note.isEmpty) {
+      (note.archived ? emptyArchivedNotes : emptyAvailableNotes).add(note);
+    }
+
+    // If the save failed, the note can be empty in the database even though it has some content
+    if (!await savePendingNote(globalRef)) {
       return;
     }
 
+    await availableNotifier.removeEmpty(emptyAvailableNotes);
+    await archivedNotifier.removeEmpty(emptyArchivedNotes);
+  }
+
+  /// If a save is waiting to happen, performs it immediately.
+  ///
+  /// Returns `false` if the save failed, `true` otherwise.
+  Future<bool> savePendingNote([WidgetRef? widgetRef]) async {
+    final note = pendingNote;
+    if (note == null) {
+      return true;
+    }
+
     saveDebounce?.cancel();
-    save(note, widgetRef);
+
+    return await save(note, widgetRef);
   }
 
   /// Saves the pending changes when an action is about to move the note to another status and close the editor.
@@ -98,7 +123,7 @@ class _EditorState extends ConsumerState<EditorPage> {
   /// The save must start before the status changes: a note that is already in the bin cannot be edited.
   void onCurrentNoteChanged() {
     if (currentNoteNotifier.value == null) {
-      savePendingNote();
+      unawaited(savePendingNote());
     }
   }
 
@@ -106,13 +131,13 @@ class _EditorState extends ConsumerState<EditorPage> {
     pendingNote = note;
 
     saveDebounce?.cancel();
-    saveDebounce = Timer(const Duration(milliseconds: 1000), () => save(note));
+    saveDebounce = Timer(const Duration(milliseconds: 1000), () => unawaited(save(note)));
   }
 
-  void save(Note note, [WidgetRef? widgetRef]) {
-    editNote(widgetRef ?? ref, note);
-
+  Future<bool> save(Note note, [WidgetRef? widgetRef]) async {
     pendingNote = null;
+
+    return await editNote(widgetRef ?? ref, note);
   }
 
   FleatherController getFleatherController(RichTextNote note) {
