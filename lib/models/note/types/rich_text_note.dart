@@ -106,7 +106,12 @@ class RichTextNote extends Note {
       final Iterable<Node> lines = child is BlockNode ? child.children : [child];
 
       for (final line in lines) {
-        final operations = line.toDelta().toList();
+        // Skip horizontal rules
+        final operations = line.toDelta().toList().where((operation) {
+          final data = operation.data;
+
+          return !(data is Map && data['_type'] == 'hr');
+        }).toList();
 
         // The attributes of a line are carried by its line break, which is always its last operation
         final lineAttributes = operations.last.attributes ?? {};
@@ -116,16 +121,7 @@ class RichTextNote extends Note {
           content += lineAttributes.containsKey('checked') ? '✅ ' : '⬜ ';
         }
 
-        for (final operation in operations) {
-          final data = operation.data;
-
-          // Skip horizontal rules
-          if (data is Map && data['_type'] == 'hr') {
-            continue;
-          }
-
-          content += data.toString();
-        }
+        content += operations.map((operation) => operation.data).join();
       }
     }
 
