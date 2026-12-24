@@ -125,12 +125,13 @@ class _SettingsBackupPageState extends ConsumerState<SettingsBackupPage> {
   Future<void> toggleEnableAutoExport(bool toggled) async {
     await PreferenceKey.enableAutoExport.set(toggled);
 
-    setState(() {});
+    if (mounted) {
+      setState(() {});
+    }
 
     if (!toggled) {
       await PreferenceKey.lastAutoExportDate.remove();
-      await PreferenceKey.autoExportEncryption.set(false);
-      await PreferenceKey.autoExportPassword.remove();
+      await disableAutoExportEncryption();
 
       return;
     }
@@ -139,15 +140,29 @@ class _SettingsBackupPageState extends ConsumerState<SettingsBackupPage> {
     unawaited(performAutoExportOrWarn());
   }
 
+  /// Disables the automatic export encryption and removes its password.
+  ///
+  /// The encryption is disabled first, so that it is even if the password cannot be removed from the secure storage.
+  Future<void> disableAutoExportEncryption() async {
+    await PreferenceKey.autoExportEncryption.set(false);
+
+    if (mounted) {
+      setState(() {});
+    }
+
+    try {
+      await PreferenceKey.autoExportPassword.remove();
+    } catch (exception, stackTrace) {
+      logger.e(exception.toString(), exception, stackTrace);
+    }
+  }
+
   /// Toggles the setting to enable the automatic export encryption.
   ///
   /// If enabled, asks the user for the password used for the encryption.
   Future<void> toggleAutoExportEncryption(bool toggled) async {
     if (!toggled) {
-      await PreferenceKey.autoExportPassword.remove();
-      await PreferenceKey.autoExportEncryption.set(false);
-
-      setState(() {});
+      await disableAutoExportEncryption();
 
       return;
     }
@@ -165,10 +180,21 @@ class _SettingsBackupPageState extends ConsumerState<SettingsBackupPage> {
         return;
       }
 
-      await PreferenceKey.autoExportPassword.set(autoExportPassword);
-      await PreferenceKey.autoExportEncryption.set(true);
+      try {
+        // Set the password first, so that the encryption is not enabled without it
+        await PreferenceKey.autoExportPassword.set(autoExportPassword);
+        await PreferenceKey.autoExportEncryption.set(true);
+      } catch (exception, stackTrace) {
+        logger.e(exception.toString(), exception, stackTrace);
 
-      setState(() {});
+        if (mounted) {
+          SnackBarUtils().show(context, text: exception.toString());
+        }
+      }
+
+      if (mounted) {
+        setState(() {});
+      }
     });
   }
 
