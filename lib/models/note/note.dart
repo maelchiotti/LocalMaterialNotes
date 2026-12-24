@@ -10,7 +10,6 @@ import 'package:sanitize_filename/sanitize_filename.dart';
 
 import '../../../common/constants/constants.dart';
 import '../../common/extensions/date_time_extensions.dart';
-import '../../common/files/encryption_utils.dart';
 import '../../common/preferences/enums/sort_method.dart';
 import '../../common/preferences/preference_key.dart';
 import '../label/label.dart';
@@ -102,9 +101,6 @@ sealed class Note implements Comparable<Note> {
     required this.title,
     required this.type,
   }) : assert(!(archived && deleted), 'A note cannot be archived and deleted at the same time');
-
-  /// Returns this note with the [title] and the content encrypted using the [password].
-  Note encrypted(String password);
 
   /// The status of the note.
   @ignore

@@ -12,7 +12,7 @@ Users keep their notes for years and import old backups: data must never be lost
 - Notes: `models/note/note.dart` (common fields of the `sealed class Note`) and `models/note/types/*_note.dart` (one `part` and one Isar collection per type). Labels: `models/label/label.dart`.
 - Isar annotations: `@Index()` for the fields used in `where()`, `@ignore` for the getters and the fields not stored.
 - JSON (`json_serializable`, `field_rename: snake`, `explicit_to_json`): give a new field a `@JsonKey(defaultValue: ...)` so that older backups still import. Use `includeFromJson`/`includeToJson` for the fields not exported.
-- Encrypted backups: a new text field of a note is encrypted too, in `encrypted(password)` and `fromJsonEncrypted(json, password)` of each type.
+- Encrypted backups: a new text field of a note is encrypted too, in `EncryptionUtils._mapTexts`, which works on the JSON of the notes. It runs in an isolate: send it only JSON data, and don't use the logger, the preferences or the plugins there.
 - The getters `contentAsText`, `contentAsMarkdown`, `contentPreview`, `isContentEmpty` must stay right for the Markdown export, the share and the tiles.
 - After a change: `dart run build_runner build`.
 
@@ -28,7 +28,7 @@ Old models stay in `models/deprecated` while a migration reads them, and their s
 
 ## Import
 
-`services/backup/backup_service.dart` imports every older format: exports without `type` (before 2.0.0, rich text only), encrypted or not, with or without labels and preferences. Keep each path working. Sample exports are in `docs/data` (`export.json`, `export_old.json`, `export_1000_notes.json`): update `export.json` when the format changes, and check by hand that the old ones still import.
+`services/backup/backup_service.dart` imports every older format: exports without `type` (before 2.0.0, rich text only), encrypted or not, with or without labels and preferences. Encrypted exports have an `encryption` object (cipher, key derivation) since 2.4.0; without it, they use AES-CBC with the password as the key (`EncryptionUtils`). Keep each path working. Sample exports are in `docs/data` (`export.json`, `export_old.json`, `export_1000_notes.json`): update `export.json` when the format changes, and check by hand that the old ones still import.
 
 The converters of `docs/external_imports` produce this format too: update them when a required field changes.
 

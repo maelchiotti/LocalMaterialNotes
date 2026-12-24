@@ -51,28 +51,14 @@ class RichTextNote extends Note {
   /// Rich text note from [json] data.
   factory RichTextNote.fromJson(Map<String, dynamic> json) => _$RichTextNoteFromJson(json);
 
-  /// Rich text note from [json] data, encrypted with [password].
-  factory RichTextNote.fromJsonEncrypted(Map<String, dynamic> json, String password) => _$RichTextNoteFromJson(json)
-    ..title = (json['title'] as String).isEmpty ? '' : EncryptionUtils().decrypt(password, json['title'] as String)
-    ..content = EncryptionUtils().decrypt(password, json['content'] as String);
-
   /// Rich text note to JSON.
   @override
   Map<String, dynamic> toJson() => _$RichTextNoteToJson(this);
 
-  @override
-  Note encrypted(String password) => this
-    ..title = isTitleEmpty ? '' : EncryptionUtils().encrypt(password, title)
-    ..content = EncryptionUtils().encrypt(password, content);
-
   /// Returns whether the [contentAsJson] is fleather data.
-  ///
-  /// If the content is encrypted the [encryptionPassword] should be provided.
-  static bool isFleatherData(dynamic contentAsJson, [String? encryptionPassword]) {
+  static bool isFleatherData(dynamic contentAsJson) {
     try {
-      final content = jsonDecode(
-        encryptionPassword != null ? EncryptionUtils().decrypt(encryptionPassword, contentAsJson) : contentAsJson,
-      );
+      final content = jsonDecode(contentAsJson);
       ParchmentDocument.fromJson(content);
     } catch (_) {
       return false;
