@@ -32,7 +32,7 @@ final currentNoteNotifier = CurrentNoteNotifier();
 /// Unlike [currentNoteNotifier], also contains the notes of the editors that are below another one.
 final openNotes = <Note>[];
 
-/// The notes whose last changes made in an editor are not in the database, as their save is running or failed.
+/// The notes whose last changes made in an editor are not in the database, as their save is waiting, running or failed.
 ///
 /// They can be empty in the database even though they have some content.
 final unsavedNotes = <Note>{};

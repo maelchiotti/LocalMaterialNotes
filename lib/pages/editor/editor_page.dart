@@ -51,6 +51,9 @@ class _EditorState extends ConsumerState<EditorPage> {
   /// The last save that was started, which can still be running.
   Future<void>? lastSave;
 
+  /// The number of saves that were started, to only use the result of the last one when several are running.
+  int savesCount = 0;
+
   /// Whether the last save failed, to only tell it once to the user while the failure lasts.
   bool saveFailed = false;
 
@@ -147,7 +150,7 @@ class _EditorState extends ConsumerState<EditorPage> {
     saveDebounce?.cancel();
     pendingNote = null;
 
-    await save(note, widgetRef);
+    await (lastSave = save(note, widgetRef ?? ref));
   }
 
   /// Saves the pending changes when an action is about to move the note to another status and close the editor.
@@ -159,29 +162,47 @@ class _EditorState extends ConsumerState<EditorPage> {
     }
   }
 
-  void scheduleSave(Note note) {
+  /// Marks the [note] as having changes to save, which also prevents it from being removed as an empty note.
+  void setPendingNote(Note note) {
     pendingNote = note;
+    unsavedNotes.add(note);
+  }
+
+  void scheduleSave(Note note) {
+    setPendingNote(note);
 
     saveDebounce?.cancel();
     saveDebounce = Timer(const Duration(milliseconds: 1000), () => unawaited(savePendingNote()));
   }
 
-  Future<void> save(Note note, [WidgetRef? widgetRef]) {
-    return lastSave = performSave(note, widgetRef ?? ref);
+  void saveImmediately(Note note) {
+    setPendingNote(note);
+
+    unawaited(savePendingNote());
   }
 
   /// Saves the [note]. If it fails, tells the user and keeps the [note] pending, so that a later save can write it.
-  Future<void> performSave(Note note, WidgetRef widgetRef) async {
-    unsavedNotes.add(note);
+  Future<void> save(Note note, WidgetRef widgetRef) async {
+    final saveNumber = ++savesCount;
+    final saved = await editNote(widgetRef, note);
 
-    if (await editNote(widgetRef, note)) {
-      unsavedNotes.remove(note);
+    // Each save writes the whole note, so only the result of the last one matters
+    if (saveNumber != savesCount) {
+      return;
+    }
+
+    if (saved) {
       saveFailed = false;
+
+      // The note can have been changed again during the save
+      if (pendingNote == null) {
+        unsavedNotes.remove(note);
+      }
 
       return;
     }
 
-    pendingNote = note;
+    setPendingNote(note);
 
     if (!saveFailed) {
       saveFailed = true;
@@ -290,7 +311,7 @@ class _EditorState extends ConsumerState<EditorPage> {
                           note: note,
                           readOnly: readOnly,
                           isNewNote: widget.isNewNote,
-                          onChanged: (note) => unawaited(save(note)),
+                          onChanged: saveImmediately,
                           onSubmitted: requestEditorFocus,
                         ),
                         Gap(8.0),

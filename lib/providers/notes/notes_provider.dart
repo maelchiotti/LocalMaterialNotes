@@ -211,6 +211,9 @@ class Notes extends _$Notes {
       return false;
     }
 
+    // The notes were entirely written, including the changes that an editor could not save
+    unsavedNotes.removeAll(notesToSet);
+
     await _updateAllProviders(notesToSet);
 
     return true;
@@ -230,6 +233,9 @@ class Notes extends _$Notes {
     if (!saved) {
       return false;
     }
+
+    // The notes were entirely written, including the changes that an editor could not save
+    unsavedNotes.removeAll(notesToSet);
 
     await _updateAllProviders(notesToSet);
 
