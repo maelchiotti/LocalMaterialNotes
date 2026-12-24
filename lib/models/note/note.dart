@@ -114,6 +114,23 @@ sealed class Note implements Comparable<Note> {
     return NoteStatus.available;
   }
 
+  /// Captures whether the note is pinned, locked, archived and deleted.
+  ///
+  /// Returns a function that gives this state to a note, which can be another instance of this one.
+  void Function(Note note) captureState() {
+    final Note(:pinned, :locked, :archived, :archivedTime, :deleted, :deletedTime) = this;
+
+    return (note) {
+      note
+        ..pinned = pinned
+        ..locked = locked
+        ..archived = archived
+        ..archivedTime = archivedTime
+        ..deleted = deleted
+        ..deletedTime = deletedTime;
+    };
+  }
+
   /// Note to JSON.
   Map<String, dynamic> toJson();
 
