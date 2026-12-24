@@ -59,7 +59,7 @@ enum NoteFormat {
   /// Returns a file name in this format for each of the [notes], made unique by adding a number when needed.
   List<String> fileNames(List<Note> notes) {
     final extension = mimeType.extension;
-    final names = <String>[];
+    final names = <String>{};
 
     for (final note in notes) {
       final baseName = note.fileNameWithoutExtension;
@@ -72,6 +72,6 @@ enum NoteFormat {
       names.add(name);
     }
 
-    return names;
+    return names.toList();
   }
 }
