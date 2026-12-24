@@ -4,7 +4,9 @@ import 'package:collection/collection.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../common/constants/constants.dart';
+import '../../common/extensions/build_context_extension.dart';
 import '../../common/extensions/list_extension.dart';
+import '../../common/ui/snack_bar_utils.dart';
 import '../../models/label/label.dart';
 import '../../models/note/note.dart';
 import '../../models/note/note_status.dart';
@@ -147,15 +149,10 @@ class Notes extends _$Notes {
   Future<bool> togglePin(List<Note> notesToToggle) async {
     _checkStatus([NoteStatus.available, NoteStatus.archived]);
 
-    for (final note in notesToToggle) {
+    final saved = await _change(notesToToggle, (note) {
       note.pinned = !note.pinned;
-    }
-
-    try {
-      await _notesService.putAll(notesToToggle);
-    } catch (exception, stackTrace) {
-      logger.e(exception.toString(), exception, stackTrace);
-
+    });
+    if (!saved) {
       return false;
     }
 
@@ -177,15 +174,10 @@ class Notes extends _$Notes {
     // Ignore empty notes (in a copy, to leave the list of the caller unchanged)
     notesToToggle = notesToToggle.where((note) => !note.isEmpty).toList();
 
-    for (final note in notesToToggle) {
+    final saved = await _change(notesToToggle, (note) {
       note.locked = !note.locked;
-    }
-
-    try {
-      await _notesService.putAll(notesToToggle);
-    } catch (exception, stackTrace) {
-      logger.e(exception.toString(), exception, stackTrace);
-
+    });
+    if (!saved) {
       return false;
     }
 
@@ -211,7 +203,7 @@ class Notes extends _$Notes {
     // Ignore empty notes (in a copy, to leave the list of the caller unchanged)
     notesToSet = notesToSet.where((note) => !note.isEmpty).toList();
 
-    for (final note in notesToSet) {
+    final saved = await _change(notesToSet, (note) {
       note.pinned = false;
       note.deleted = false;
       note.deletedTime = null;
@@ -221,13 +213,8 @@ class Notes extends _$Notes {
       } else {
         note.archivedTime = archivedTimes != null ? archivedTimes[note] : DateTime.timestamp();
       }
-    }
-
-    try {
-      await _notesService.putAll(notesToSet);
-    } catch (exception, stackTrace) {
-      logger.e(exception.toString(), exception, stackTrace);
-
+    });
+    if (!saved) {
       return false;
     }
 
@@ -246,19 +233,14 @@ class Notes extends _$Notes {
   Future<bool> setDeleted(List<Note> notesToSet, bool deleted) async {
     _checkStatus([NoteStatus.available, NoteStatus.archived, NoteStatus.deleted]);
 
-    for (final note in notesToSet) {
+    final saved = await _change(notesToSet, (note) {
       note.pinned = false;
       note.archived = false;
       note.archivedTime = null;
       note.deleted = deleted;
       note.deletedTime = deleted ? DateTime.timestamp() : null;
-    }
-
-    try {
-      await _notesService.putAll(notesToSet);
-    } catch (exception, stackTrace) {
-      logger.e(exception.toString(), exception, stackTrace);
-
+    });
+    if (!saved) {
       return false;
     }
 
@@ -346,6 +328,53 @@ class Notes extends _$Notes {
         note.selected = selected;
       }),
     ]);
+  }
+
+  /// Applies the [change] to each of the [notes], then saves them to the database.
+  ///
+  /// If they cannot be saved, reverts the [change] and tells the user that it failed.
+  ///
+  /// Returns `true` if the [notes] were saved, `false` otherwise.
+  Future<bool> _change(List<Note> notes, void Function(Note note) change) async {
+    final previousStates = [
+      for (final note in notes)
+        (
+          note: note,
+          pinned: note.pinned,
+          locked: note.locked,
+          archived: note.archived,
+          archivedTime: note.archivedTime,
+          deleted: note.deleted,
+          deletedTime: note.deletedTime,
+        ),
+    ];
+
+    notes.forEach(change);
+
+    try {
+      await _notesService.putAll(notes);
+    } catch (exception, stackTrace) {
+      logger.e(exception.toString(), exception, stackTrace);
+
+      for (final previous in previousStates) {
+        previous.note
+          ..pinned = previous.pinned
+          ..locked = previous.locked
+          ..archived = previous.archived
+          ..archivedTime = previous.archivedTime
+          ..deleted = previous.deleted
+          ..deletedTime = previous.deletedTime;
+      }
+
+      final context = rootNavigatorKey.currentContext;
+      if (context != null && context.mounted) {
+        SnackBarUtils().show(context, text: context.l.snack_bar_change_not_saved);
+      }
+
+      return false;
+    }
+
+    return true;
   }
 
   /// Returns whether the [note] belongs to the list of this provider, depending on its [status] and [label].
