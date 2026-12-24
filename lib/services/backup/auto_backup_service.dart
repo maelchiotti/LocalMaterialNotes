@@ -31,7 +31,7 @@ class AutoExportUtils {
   /// they are saved in the default directory.
   bool isAutoExportDirectoryLost = false;
 
-  /// Whether the last automatic export was needed but could not be performed.
+  /// Whether the automatic export of the startup was needed but could not be performed.
   bool autoExportFailed = false;
 
   Future<void>? _directoryInitialization;
@@ -47,7 +47,11 @@ class AutoExportUtils {
     _directoryInitialization = setAutoExportDirectory().onError(_logError);
     await _directoryInitialization;
 
-    await performAutoExportIfNeeded().onError(_logError);
+    try {
+      autoExportFailed = await performAutoExportIfNeeded();
+    } catch (exception, stackTrace) {
+      _logError(exception, stackTrace);
+    }
   }
 
   void _logError(Object exception, StackTrace stackTrace) {
@@ -151,16 +155,23 @@ class AutoExportUtils {
   /// Performs an automatic export of the database if it is needed.
   ///
   /// If another import or export is running, it is skipped and tried again at the next startup.
-  Future<void> performAutoExportIfNeeded() async {
+  ///
+  /// Returns `true` only if this export was started and failed, not if it was not needed or skipped.
+  Future<bool> performAutoExportIfNeeded() async {
     if (!_shouldPerformAutoExport()) {
-      return;
+      return false;
     }
 
-    await backupRunningNotifier.run(_performAutoExport);
+    var failed = false;
+    await backupRunningNotifier.run(() async => failed = !await _performAutoExport());
+
+    return failed;
   }
 
   /// Performs an automatic export of the database.
-  Future<void> _performAutoExport() async {
+  ///
+  /// Returns whether the database was exported.
+  Future<bool> _performAutoExport() async {
     var exported = false;
     try {
       final encrypt = PreferenceKey.autoExportEncryption.preferenceOrDefault;
@@ -172,11 +183,11 @@ class AutoExportUtils {
       logger.e(exception.toString(), exception, stackTrace);
     }
 
-    autoExportFailed = !exported;
-
     // Only save the date of a successful export, so that a failed one is tried again at the next startup
     if (exported) {
       await PreferenceKey.lastAutoExportDate.set(DateTime.now().toIso8601String());
     }
+
+    return exported;
   }
 }

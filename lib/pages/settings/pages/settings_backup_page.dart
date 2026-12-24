@@ -136,7 +136,7 @@ class _SettingsBackupPageState extends ConsumerState<SettingsBackupPage> {
     }
 
     // No need to await this, it can be performed in the background
-    unawaited(AutoExportUtils().performAutoExportIfNeeded());
+    unawaited(performAutoExportOrWarn());
   }
 
   /// Toggles the setting to enable the automatic export encryption.
