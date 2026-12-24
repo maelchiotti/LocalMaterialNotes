@@ -103,32 +103,25 @@ class RichTextNote extends Note {
     var content = '';
 
     for (final child in document.root.children) {
-      final operations = child.toDelta().toList();
+      final Iterable<Node> lines = child is BlockNode ? child.children : [child];
 
-      for (var i = 0; i < operations.length; i++) {
-        final operation = operations[i];
-
+      for (final line in lines) {
         // Skip horizontal rules
-        if (operation.data is Map &&
-            (operation.data as Map).containsKey('_type') &&
-            (operation.data as Map)['_type'] == 'hr') {
-          continue;
+        final operations = line.toDelta().toList().where((operation) {
+          final data = operation.data;
+
+          return !(data is Map && data['_type'] == 'hr');
+        }).toList();
+
+        // The attributes of a line are carried by its line break, which is always its last operation
+        final lineAttributes = operations.last.attributes ?? {};
+
+        // Mark the checklist items, except the empty ones
+        if (operations.length > 1 && lineAttributes['block'] == 'cl') {
+          content += lineAttributes.containsKey('checked') ? '✅ ' : '⬜ ';
         }
 
-        final nextOperation = i == operations.length - 1 ? null : operations[i + 1];
-
-        final checklist =
-            nextOperation != null &&
-            nextOperation.attributes != null &&
-            nextOperation.attributes!.containsKey('block') &&
-            nextOperation.attributes!['block'] == 'cl';
-
-        if (checklist) {
-          final checked = nextOperation.attributes!.containsKey('checked');
-          content += '${checked ? '✅' : '⬜'} ${operation.value}';
-        } else {
-          content += operation.value.toString();
-        }
+        content += operations.map((operation) => operation.data).join();
       }
     }
 
