@@ -51,9 +51,9 @@ class _BackAppBarState extends ConsumerState<EditorAppBar> {
 
     switch (menuOption) {
       case EditorAvailableMenuOption.copy:
-        await copyNote(context, note: note, alreadyAuthenticated: true);
+        await copyNote(context, note: note, alreadyAuthenticated: true, selectFormat: true);
       case EditorAvailableMenuOption.share:
-        await shareNote(context, note: note, alreadyAuthenticated: true);
+        await shareNote(context, note: note, alreadyAuthenticated: true, selectFormat: true);
       case EditorAvailableMenuOption.pin:
       case EditorAvailableMenuOption.unpin:
         await togglePinNotes(context, ref, notes: [note]);
@@ -84,13 +84,15 @@ class _BackAppBarState extends ConsumerState<EditorAppBar> {
 
     switch (menuOption) {
       case EditorArchivedMenuOption.copy:
-        await copyNote(context, note: note, alreadyAuthenticated: true);
+        await copyNote(context, note: note, alreadyAuthenticated: true, selectFormat: true);
       case EditorArchivedMenuOption.share:
-        await shareNote(context, note: note, alreadyAuthenticated: true);
+        await shareNote(context, note: note, alreadyAuthenticated: true, selectFormat: true);
       case EditorArchivedMenuOption.selectLabels:
         await selectLabels(context, ref, note: note);
       case EditorArchivedMenuOption.unarchive:
         await unarchiveNote(context, ref, note: note, pop: true);
+      case EditorArchivedMenuOption.delete:
+        await deleteNote(context, ref, note: note, pop: true);
       case EditorArchivedMenuOption.about:
         await showAboutNote();
     }
@@ -221,6 +223,7 @@ class _BackAppBarState extends ConsumerState<EditorAppBar> {
                   EditorArchivedMenuOption.share.popupMenuItem(context),
                   const PopupMenuDivider(),
                   EditorArchivedMenuOption.unarchive.popupMenuItem(context),
+                  EditorArchivedMenuOption.delete.popupMenuItem(context),
                   const PopupMenuDivider(),
                   EditorArchivedMenuOption.about.popupMenuItem(context),
                 ]),

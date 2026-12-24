@@ -14,6 +14,9 @@ import 'select.dart';
 
 /// Restores the [note].
 ///
+/// If [cancel] is `false`, the restoration is itself the cancellation of a deletion: no confirmation is asked,
+/// and it cannot be cancelled.
+///
 /// Returns `true` if the [note] was restored, `false` otherwise.
 Future<bool> restoreNote(
   BuildContext context,
@@ -22,12 +25,13 @@ Future<bool> restoreNote(
   bool pop = false,
   bool cancel = true,
 }) async {
-  if (!await askForConfirmation(
-    context,
-    context.l.dialog_restore,
-    context.l.dialog_restore_body(1),
-    context.l.dialog_restore,
-  )) {
+  if (cancel &&
+      !await askForConfirmation(
+        context,
+        context.l.dialog_restore,
+        context.l.dialog_restore_body(1),
+        context.l.dialog_restore,
+      )) {
     return false;
   }
 
@@ -54,14 +58,18 @@ Future<bool> restoreNote(
 
 /// Restores the [notes].
 ///
+/// If [cancel] is `false`, the restoration is itself the cancellation of a deletion: no confirmation is asked,
+/// and it cannot be cancelled.
+///
 /// Returns `true` if the [notes] were restored, `false` otherwise.
 Future<bool> restoreNotes(BuildContext context, WidgetRef ref, {required List<Note> notes, bool cancel = true}) async {
-  if (!await askForConfirmation(
-    context,
-    context.l.dialog_restore,
-    context.l.dialog_restore_body(notes.length),
-    context.l.dialog_restore,
-  )) {
+  if (cancel &&
+      !await askForConfirmation(
+        context,
+        context.l.dialog_restore,
+        context.l.dialog_restore_body(notes.length),
+        context.l.dialog_restore,
+      )) {
     return false;
   }
 

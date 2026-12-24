@@ -85,7 +85,7 @@ class ChecklistNote extends Note {
       final checked = checkboxes[index];
       final text = texts[index];
 
-      plainText.writeln('${checked ? '[x]' : '[ ]'} $text');
+      plainText.writeln('- ${checked ? '[x]' : '[ ]'} $text');
     }
 
     return plainText.toString();
