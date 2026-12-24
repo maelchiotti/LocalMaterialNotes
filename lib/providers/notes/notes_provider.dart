@@ -66,7 +66,8 @@ class Notes extends _$Notes {
     }
 
     final notes = (state.value ?? []);
-    if (editedNote.deleted) {
+    // The status of the note can change while it is being saved
+    if (editedNote.status != status) {
       notes.remove(editedNote);
     } else {
       notes.addOrUpdate(editedNote);
