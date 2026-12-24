@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../services/backup/auto_backup_service.dart';
+import '../constants/constants.dart';
 import '../dialogs/require_backup_dialog.dart';
 import '../extensions/build_context_extension.dart';
 import '../files/files_utils.dart';
@@ -29,13 +30,25 @@ Future<void> requireBackupDirectory(BuildContext context, {bool directoryLost = 
   await selectBackupDirectory();
 }
 
-/// Warns the user that the last automatic export was needed but could not be performed.
+/// Warns the user that the automatic export of the startup was needed but could not be performed.
 ///
 /// Waits for the automatic export to be done.
 Future<void> warnIfAutoExportFailed(BuildContext context) async {
   await AutoExportUtils().initialized;
 
   if (AutoExportUtils().autoExportFailed && context.mounted) {
+    SnackBarUtils().show(context, text: context.l.snack_bar_auto_export_failed);
+  }
+}
+
+/// Performs the automatic export if it is needed, and warns the user if it fails.
+///
+/// The warning uses the root context, so that it is shown even if the user left the page that started the export.
+Future<void> performAutoExportOrWarn() async {
+  final failed = await AutoExportUtils().performAutoExportIfNeeded();
+
+  final context = rootNavigatorKey.currentContext;
+  if (failed && context != null && context.mounted) {
     SnackBarUtils().show(context, text: context.l.snack_bar_auto_export_failed);
   }
 }
