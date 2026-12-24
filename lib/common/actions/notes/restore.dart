@@ -63,6 +63,11 @@ Future<bool> restoreNote(
 ///
 /// Returns `true` if the [notes] were restored, `false` otherwise.
 Future<bool> restoreNotes(BuildContext context, WidgetRef ref, {required List<Note> notes, bool cancel = true}) async {
+  // The selection can be empty, as unselecting all the notes doesn't exit the selection mode
+  if (notes.isEmpty) {
+    return false;
+  }
+
   if (cancel &&
       !await askForConfirmation(
         context,

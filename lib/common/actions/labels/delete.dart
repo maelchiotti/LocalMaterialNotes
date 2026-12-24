@@ -46,6 +46,11 @@ Future<bool> deleteLabel(BuildContext context, WidgetRef ref, {required Label la
 ///
 /// First, asks for a confirmation if needed.
 Future<bool> deleteLabels(BuildContext context, WidgetRef ref, {required List<Label> labels}) async {
+  // The selection can be empty, as unselecting all the labels doesn't exit the selection mode
+  if (labels.isEmpty) {
+    return false;
+  }
+
   if (!await askForConfirmation(
     context,
     context.l.dialog_delete_label,

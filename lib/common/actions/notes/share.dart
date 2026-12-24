@@ -38,6 +38,11 @@ Future<void> shareNote(
 ///
 /// If [selectFormat] is `true`, asks the user for the format, as text or as files, otherwise shares them as plain text.
 Future<void> shareNotes(BuildContext context, {required List<Note> notes, bool selectFormat = false}) async {
+  // The selection can be empty, as unselecting all the notes doesn't exit the selection mode
+  if (notes.isEmpty) {
+    return;
+  }
+
   await _share(
     context,
     notes,

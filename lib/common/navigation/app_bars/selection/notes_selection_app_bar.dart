@@ -118,6 +118,7 @@ class NotesSelectionAppBar extends ConsumerWidget {
         Padding(padding: Paddings.appBarSeparator, child: Separator.vertical(indent: 16)),
         if (notesStatus == NoteStatus.available)
           PopupMenuButton<SelectionAvailableMenuOption>(
+            enabled: selectedNotes.isNotEmpty,
             itemBuilder: (context) => ([
               SelectionAvailableMenuOption.copy.popupMenuItem(context),
               SelectionAvailableMenuOption.share.popupMenuItem(context),
@@ -133,6 +134,7 @@ class NotesSelectionAppBar extends ConsumerWidget {
           ),
         if (notesStatus == NoteStatus.archived)
           PopupMenuButton<SelectionArchivedMenuOption>(
+            enabled: selectedNotes.isNotEmpty,
             itemBuilder: (context) => ([
               SelectionArchivedMenuOption.copy.popupMenuItem(context),
               SelectionArchivedMenuOption.share.popupMenuItem(context),
@@ -144,6 +146,7 @@ class NotesSelectionAppBar extends ConsumerWidget {
           ),
         if (notesStatus == NoteStatus.deleted)
           PopupMenuButton<SelectionDeletedMenuOption>(
+            enabled: selectedNotes.isNotEmpty,
             itemBuilder: (context) => ([
               SelectionDeletedMenuOption.restore.popupMenuItem(context),
               SelectionDeletedMenuOption.deletePermanently.popupMenuItem(context),

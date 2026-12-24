@@ -28,6 +28,11 @@ Future<void> copyNote(
 ///
 /// If [selectFormat] is `true`, asks the user for the format, otherwise copies them as plain text.
 Future<void> copyNotes(BuildContext context, {required List<Note> notes, bool selectFormat = false}) async {
+  // The selection can be empty, as unselecting all the notes doesn't exit the selection mode
+  if (notes.isEmpty) {
+    return;
+  }
+
   await _copy(context, notes, alreadyAuthenticated: false, selectFormat: selectFormat);
 }
 
