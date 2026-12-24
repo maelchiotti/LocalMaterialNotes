@@ -535,6 +535,10 @@
   "@settings_backup_description": {
     "description": "Description of the backup settings page."
   },
+  "settings_backup_running": "A backup is being imported or exported…",
+  "@settings_backup_running": {
+    "description": "Text shown at the top of the backup settings page, under a progress bar, while an import or an export (manual or automatic) is running."
+  },
   "settings_backup_import": "Import",
   "@settings_backup_import": {
     "description": "Title of the settings section regarding the import of a backup."

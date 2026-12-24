@@ -8,6 +8,7 @@ import 'package:saf_util/saf_util.dart';
 import '../../common/constants/constants.dart';
 import '../../common/files/files_utils.dart';
 import '../../common/preferences/preference_key.dart';
+import '../../providers/notifiers/notifiers.dart';
 import 'backup_service.dart';
 
 /// Service for the automatic backup (export and import) of the database.
@@ -148,11 +149,18 @@ class AutoExportUtils {
   }
 
   /// Performs an automatic export of the database if it is needed.
+  ///
+  /// If another import or export is running, it is skipped and tried again at the next startup.
   Future<void> performAutoExportIfNeeded() async {
     if (!_shouldPerformAutoExport()) {
       return;
     }
 
+    await backupRunningNotifier.run(_performAutoExport);
+  }
+
+  /// Performs an automatic export of the database.
+  Future<void> _performAutoExport() async {
     final encrypt = PreferenceKey.autoExportEncryption.preferenceOrDefault;
     final password = await PreferenceKey.autoExportPassword.preferenceOrDefaultSecure;
 
