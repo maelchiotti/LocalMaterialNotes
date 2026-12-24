@@ -426,10 +426,10 @@ packages:
     dependency: "direct main"
     description:
       name: flutter_checklist
-      sha256: "05535250455c0810db377ee86e34b0065bd039ededf198b726366bf70a8ccee6"
+      sha256: "19795bdd71be15b97fbe9d8f764970b1cd22fdceadbdd341919403804f0d34af"
       url: "https://pub.dev"
     source: hosted
-    version: "2.0.0"
+    version: "3.0.0"
   flutter_displaymode:
     dependency: "direct main"
     description:
