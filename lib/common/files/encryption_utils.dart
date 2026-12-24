@@ -20,16 +20,18 @@ class EncryptionUtils {
   static const parametersKey = 'encryption';
 
   /// The name of the key derivation function in the parameters.
-  static const keyDerivationFunction = 'pbkdf2-sha256';
+  static const _keyDerivationFunction = 'pbkdf2-sha256';
 
   /// The number of iterations of the key derivation of the new exports.
   ///
   /// The derivation runs in Dart, so it's kept low enough to take a few seconds at most on a phone. Since it's stored
   /// in each export, it can be raised without breaking the older exports.
-  static const keyDerivationIterations = 100000;
+  static const _keyDerivationIterations = 100000;
 
-  /// The minimum length of a password.
-  static const minimumPasswordLength = 12;
+  /// The maximum number of iterations accepted in an export to import.
+  ///
+  /// The derivation can't be canceled, so a corrupted or crafted export must not make it run forever.
+  static const _maximumKeyDerivationIterations = 10000000;
 
   /// The length of the salt of the key derivation, in bytes.
   static const _saltLength = 16;
@@ -42,13 +44,11 @@ class EncryptionUtils {
   /// The key is derived in an isolate, so that the interface doesn't freeze.
   Future<ExportEncryption> forExport(String password) async {
     final salt = SecureRandom(_saltLength).bytes;
-    const iterations = keyDerivationIterations;
-
-    final key = await Isolate.run(() => _deriveKey(password, salt, iterations));
+    final key = await Isolate.run(() => _deriveKey(password, salt, _keyDerivationIterations));
 
     return (
       encrypter: _encrypter(Key(key)),
-      parameters: {'kdf': keyDerivationFunction, 'iterations': iterations, 'salt': base64.encode(salt)},
+      parameters: {'kdf': _keyDerivationFunction, 'iterations': _keyDerivationIterations, 'salt': base64.encode(salt)},
     );
   }
 
@@ -60,7 +60,7 @@ class EncryptionUtils {
   /// export.
   Future<Encrypter> forImport(String password, Object? parameters) async {
     if (parameters == null) {
-      return legacyEncrypter(password);
+      return _legacyEncrypter(password);
     }
 
     if (parameters is! Map<String, dynamic>) {
@@ -71,7 +71,11 @@ class EncryptionUtils {
     final iterations = parameters['iterations'];
     final saltBase64 = parameters['salt'];
 
-    if (kdf != keyDerivationFunction || iterations is! int || iterations <= 0 || saltBase64 is! String) {
+    if (kdf != _keyDerivationFunction ||
+        iterations is! int ||
+        iterations <= 0 ||
+        iterations > _maximumKeyDerivationIterations ||
+        saltBase64 is! String) {
       throw FormatException('The encryption parameters of the export are not supported: $kdf, $iterations');
     }
 
@@ -84,7 +88,7 @@ class EncryptionUtils {
   /// Returns the encrypter of the exports made before version 2.4.0, whose key is the [password] itself.
   ///
   /// Throws a [FormatException] if the [password] isn't exactly 32 bytes long.
-  Encrypter legacyEncrypter(String password) {
+  Encrypter _legacyEncrypter(String password) {
     final key = Key.fromUtf8(password);
 
     if (key.length != _keyLength) {

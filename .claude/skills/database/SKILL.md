@@ -12,7 +12,7 @@ Users keep their notes for years and import old backups: data must never be lost
 - Notes: `models/note/note.dart` (common fields of the `sealed class Note`) and `models/note/types/*_note.dart` (one `part` and one Isar collection per type). Labels: `models/label/label.dart`.
 - Isar annotations: `@Index()` for the fields used in `where()`, `@ignore` for the getters and the fields not stored.
 - JSON (`json_serializable`, `field_rename: snake`, `explicit_to_json`): give a new field a `@JsonKey(defaultValue: ...)` so that older backups still import. Use `includeFromJson`/`includeToJson` for the fields not exported.
-- Encrypted backups: a new text field of a note is encrypted too, in `encrypted(password)` and `fromJsonEncrypted(json, password)` of each type.
+- Encrypted backups: a new text field of a note is encrypted too, in `encrypted(encrypter)` and `fromJsonEncrypted(json, encrypter)` of each type.
 - The getters `contentAsText`, `contentAsMarkdown`, `contentPreview`, `isContentEmpty` must stay right for the Markdown export, the share and the tiles.
 - After a change: `dart run build_runner build`.
 

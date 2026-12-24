@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../../common/constants/paddings.dart';
 import '../../../common/extensions/build_context_extension.dart';
 import '../../../common/extensions/string_extension.dart';
-import '../../../common/files/encryption_utils.dart';
 
 /// Text field to enter the password to use to encrypt the JSON exports.
 class PasswordField extends StatefulWidget {
@@ -51,13 +50,13 @@ class _PasswordFieldState extends State<PasswordField> {
 
   /// Validates the [password].
   ///
-  /// The password must be strong, which requires at least [EncryptionUtils.minimumPasswordLength] characters.
+  /// The password must be strong, see [StringExtension.isStrongPassword].
   String? _validatePassword(String? password) {
     if (password == null || password.isEmpty) {
       return null;
     }
 
-    if (password.length < EncryptionUtils.minimumPasswordLength || !password.isStrongPassword) {
+    if (!password.isStrongPassword) {
       return context.l.dialog_export_encryption_password_invalid;
     }
 
