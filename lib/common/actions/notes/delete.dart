@@ -9,29 +9,19 @@ import '../../constants/constants.dart';
 import '../../dialogs/confirmation_dialog.dart';
 import '../../extensions/build_context_extension.dart';
 import '../../ui/snack_bar_utils.dart';
-import 'restore.dart';
 import 'select.dart';
+import 'undo.dart';
 
 /// Deletes the [note].
 ///
-/// If [cancel] is `false`, the deletion is itself the cancellation of a restoration: no confirmation is asked,
-/// and it cannot be cancelled.
-///
 /// Returns `true` if the [note] was deleted, `false` otherwise.
-Future<bool> deleteNote(
-  BuildContext context,
-  WidgetRef ref, {
-  required Note note,
-  bool pop = false,
-  bool cancel = true,
-}) async {
-  if (cancel &&
-      !await askForConfirmation(
-        context,
-        context.l.dialog_delete,
-        context.l.dialog_delete_body(1),
-        context.l.dialog_delete,
-      )) {
+Future<bool> deleteNote(BuildContext context, WidgetRef ref, {required Note note, bool pop = false}) async {
+  if (!await askForConfirmation(
+    context,
+    context.l.dialog_delete,
+    context.l.dialog_delete_body(1),
+    context.l.dialog_delete,
+  )) {
     return false;
   }
 
@@ -42,8 +32,7 @@ Future<bool> deleteNote(
 
   currentNoteNotifier.value = null;
 
-  final wasArchived = note.archived;
-  final archivedTimes = {note: note.archivedTime};
+  final restoreStates = {note: note.captureState()};
 
   final succeeded = await ref.read(notesProvider(status: note.status, label: currentLabelFilter).notifier).setDeleted([
     note,
@@ -53,13 +42,11 @@ Future<bool> deleteNote(
     SnackBarUtils().showChangeNotSaved();
   }
 
-  if (succeeded && cancel && context.mounted) {
+  if (succeeded && context.mounted) {
     SnackBarUtils().show(
       context,
       text: context.l.snack_bar_deleted(1),
-      onCancel: (globalRef) async => wasArchived
-          ? await _restoreArchivedNotes(globalRef, [note], archivedTimes)
-          : await restoreNote(rootNavigatorKey.currentContext!, globalRef, note: note, cancel: false),
+      onCancel: (globalRef) => undoNotesAction(globalRef, restoreStates),
     );
   }
 
@@ -68,36 +55,31 @@ Future<bool> deleteNote(
 
 /// Deletes the [notes].
 ///
-/// If [cancel] is `false`, the deletion is itself the cancellation of a restoration: no confirmation is asked,
-/// and it cannot be cancelled.
-///
 /// Returns `true` if the [notes] were deleted, `false` otherwise.
-Future<bool> deleteNotes(BuildContext context, WidgetRef ref, {required List<Note> notes, bool cancel = true}) async {
+Future<bool> deleteNotes(BuildContext context, WidgetRef ref, {required List<Note> notes}) async {
   // The selection can be empty, as unselecting all the notes doesn't exit the selection mode
   if (notes.isEmpty) {
     return false;
   }
 
-  if (cancel &&
-      !await askForConfirmation(
-        context,
-        context.l.dialog_delete,
-        context.l.dialog_delete_body(notes.length),
-        context.l.dialog_delete,
-      )) {
+  if (!await askForConfirmation(
+    context,
+    context.l.dialog_delete,
+    context.l.dialog_delete_body(notes.length),
+    context.l.dialog_delete,
+  )) {
     return false;
   }
 
-  // Deleting the notes changes their status and clears their archiving time
+  // Deleting the notes changes their status
   final notesStatus = notes.first.status;
-  final archivedTimes = {for (final note in notes) note: note.archivedTime};
+  final restoreStates = {for (final note in notes) note: note.captureState()};
 
   final succeeded = await ref
       .read(notesProvider(status: notesStatus, label: currentLabelFilter).notifier)
       .setDeleted(notes, true);
 
-  // The cancellation of an action does not concern the notes that are currently selected
-  if (cancel && context.mounted) {
+  if (context.mounted) {
     exitNotesSelectionMode(context, ref, notesStatus: notesStatus);
   }
 
@@ -105,29 +87,12 @@ Future<bool> deleteNotes(BuildContext context, WidgetRef ref, {required List<Not
     SnackBarUtils().showChangeNotSaved();
   }
 
-  if (succeeded && cancel && context.mounted) {
+  if (succeeded && context.mounted) {
     SnackBarUtils().show(
       context,
       text: context.l.snack_bar_deleted(notes.length),
-      onCancel: (globalRef) async => notesStatus == NoteStatus.archived
-          ? await _restoreArchivedNotes(globalRef, notes, archivedTimes)
-          : await restoreNotes(rootNavigatorKey.currentContext!, globalRef, notes: notes, cancel: false),
+      onCancel: (globalRef) => undoNotesAction(globalRef, restoreStates),
     );
-  }
-
-  return succeeded;
-}
-
-/// Moves the deleted [notes] back to the archives with their previous [archivedTimes], to cancel their deletion.
-///
-/// Doesn't ask for a confirmation.
-Future<bool> _restoreArchivedNotes(WidgetRef ref, List<Note> notes, Map<Note, DateTime?> archivedTimes) async {
-  final succeeded = await ref
-      .read(notesProvider(status: NoteStatus.deleted).notifier)
-      .setArchived(notes, true, archivedTimes: archivedTimes);
-
-  if (!succeeded) {
-    SnackBarUtils().showChangeNotSaved();
   }
 
   return succeeded;

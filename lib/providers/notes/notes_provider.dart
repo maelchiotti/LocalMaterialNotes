@@ -193,9 +193,7 @@ class Notes extends _$Notes {
   /// Sets whether the [notesToSet] are archived to [archived] in the database.
   ///
   /// If they are deleted, they are also restored from the bin.
-  ///
-  /// When undoing an action on archived notes, [archivedTimes] holds their previous archiving times to restore.
-  Future<bool> setArchived(List<Note> notesToSet, bool archived, {Map<Note, DateTime?>? archivedTimes}) async {
+  Future<bool> setArchived(List<Note> notesToSet, bool archived) async {
     _checkStatus([NoteStatus.available, NoteStatus.archived, NoteStatus.deleted]);
 
     // Ignore empty notes (in a copy, to leave the list of the caller unchanged)
@@ -206,23 +204,13 @@ class Notes extends _$Notes {
       note.deleted = false;
       note.deletedTime = null;
       note.archived = archived;
-      if (!archived) {
-        note.archivedTime = null;
-      } else {
-        note.archivedTime = archivedTimes != null ? archivedTimes[note] : DateTime.timestamp();
-      }
+      note.archivedTime = archived ? DateTime.timestamp() : null;
     });
     if (!saved) {
       return false;
     }
 
-    state = AsyncData(await get());
-
-    _updateUnlabeledProvider();
-    _updateStatusProvider(NoteStatus.available);
-    _updateStatusProvider(NoteStatus.archived);
-    _updateStatusProvider(NoteStatus.deleted);
-    _updateLabeledProviders(notesToSet.expand((note) => note.labels));
+    await _updateAllProviders(notesToSet);
 
     return true;
   }
@@ -242,13 +230,21 @@ class Notes extends _$Notes {
       return false;
     }
 
-    state = AsyncData(await get());
+    await _updateAllProviders(notesToSet);
 
-    _updateUnlabeledProvider();
-    _updateStatusProvider(NoteStatus.available);
-    _updateStatusProvider(NoteStatus.archived);
-    _updateStatusProvider(NoteStatus.deleted);
-    _updateLabeledProviders(notesToSet.expand((note) => note.labels));
+    return true;
+  }
+
+  /// Gives their previous state back to the notes of [restoreStates] with the functions of [Note.captureState].
+  Future<bool> restoreStates(Map<Note, void Function()> restoreStates) async {
+    final notesToRestore = restoreStates.keys.toList();
+
+    final saved = await _change(notesToRestore, (note) => restoreStates[note]!());
+    if (!saved) {
+      return false;
+    }
+
+    await _updateAllProviders(notesToRestore);
 
     return true;
   }
@@ -338,16 +334,7 @@ class Notes extends _$Notes {
 
     try {
       await _notesService.update(notes, (note) {
-        final Note(:pinned, :locked, :archived, :archivedTime, :deleted, :deletedTime) = note;
-        revertChanges.add(() {
-          note
-            ..pinned = pinned
-            ..locked = locked
-            ..archived = archived
-            ..archivedTime = archivedTime
-            ..deleted = deleted
-            ..deletedTime = deletedTime;
-        });
+        revertChanges.add(note.captureState());
 
         change(note);
       });
@@ -384,6 +371,17 @@ class Notes extends _$Notes {
       statuses.contains(status),
       'This method of the notes provider cannot be called when its status is not editable: $status',
     );
+  }
+
+  /// Updates this provider and all the others that can show the [notes], after their status changed.
+  Future<void> _updateAllProviders(List<Note> notes) async {
+    state = AsyncData(await get());
+
+    _updateUnlabeledProvider();
+    _updateStatusProvider(NoteStatus.available);
+    _updateStatusProvider(NoteStatus.archived);
+    _updateStatusProvider(NoteStatus.deleted);
+    _updateLabeledProviders(notes.expand((note) => note.labels));
   }
 
   /// Updates the unlabeled notes provider if this provider is a provider filtered by a label.
