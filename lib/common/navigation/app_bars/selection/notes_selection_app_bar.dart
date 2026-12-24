@@ -48,9 +48,9 @@ class NotesSelectionAppBar extends ConsumerWidget {
       case SelectionAvailableMenuOption.share:
         await shareNotes(context, notes: notes, selectFormat: true);
       case SelectionAvailableMenuOption.togglePin:
-        await togglePinNotes(context, ref, notes: notes);
+        await togglePinNotes(context, ref, notes: notes, exitSelectionMode: true);
       case SelectionAvailableMenuOption.toggleLock:
-        await toggleLockNotes(context, ref, notes: notes);
+        await toggleLockNotes(context, ref, notes: notes, exitSelectionMode: true);
       case SelectionAvailableMenuOption.addLabels:
         await addLabels(context, ref, notes: notes);
       case SelectionAvailableMenuOption.archive:
