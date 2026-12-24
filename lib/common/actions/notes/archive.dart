@@ -82,12 +82,15 @@ Future<bool> archiveNotes(
     return false;
   }
 
+  // Archiving the notes changes their status
+  final notesStatus = notes.first.status;
+
   final succeeded = await ref
-      .read(notesProvider(status: notes.first.status, label: currentLabelFilter).notifier)
+      .read(notesProvider(status: notesStatus, label: currentLabelFilter).notifier)
       .setArchived(notes, true, archivedTimes: archivedTimes);
 
   if (context.mounted) {
-    exitNotesSelectionMode(context, ref, notesStatus: notes.first.status);
+    exitNotesSelectionMode(context, ref, notesStatus: notesStatus);
   }
 
   if (succeeded && cancel && context.mounted) {
