@@ -66,11 +66,12 @@ class Notes extends _$Notes {
     }
 
     final notes = (state.value ?? []);
-    // The status of the note can change while it is being saved
-    if (editedNote.status != status) {
-      notes.remove(editedNote);
-    } else {
+    // The status of the note can change while it is being saved,
+    // and the label of this provider can be removed from the note while it is open
+    if (_shouldShow(editedNote)) {
       notes.addOrUpdate(editedNote);
+    } else {
+      notes.remove(editedNote);
     }
 
     state = AsyncData(notes.sorted());
@@ -95,9 +96,13 @@ class Notes extends _$Notes {
 
     final notes = (state.value ?? []);
 
-    // If this provider is labeled and the label was removed from the note, then remove it from the state
-    if (label != null && !note.labels.contains(label)) {
-      notes.remove(note);
+    // If this provider is labeled, then add the note to the state or remove it depending on its new labels
+    if (label != null) {
+      if (_shouldShow(note)) {
+        notes.addOrUpdate(note);
+      } else {
+        notes.remove(note);
+      }
     }
 
     // If the note is empty and has no labels, then remove it from the state
@@ -153,7 +158,7 @@ class Notes extends _$Notes {
 
     final notes = (state.value ?? [])
       ..removeWhere((note) => notesToToggle.contains(note))
-      ..addAll(notesToToggle);
+      ..addAll(notesToToggle.where(_shouldShow));
 
     state = AsyncData(notes.sorted());
     _updateUnlabeledProvider();
@@ -182,7 +187,7 @@ class Notes extends _$Notes {
 
     final notes = (state.value ?? [])
       ..removeWhere((note) => notesToToggle.contains(note))
-      ..addAll(notesToToggle);
+      ..addAll(notesToToggle.where(_shouldShow));
 
     state = AsyncData(notes.sorted());
     _updateUnlabeledProvider();
@@ -331,6 +336,13 @@ class Notes extends _$Notes {
         note.selected = selected;
       }),
     ]);
+  }
+
+  /// Returns whether the [note] belongs to the list of this provider, depending on its [status] and [label].
+  ///
+  /// The labels are compared by name, as `IsarLinks.contains` compares the IDs, which change if a label is recreated.
+  bool _shouldShow(Note note) {
+    return note.status == status && (label == null || note.labels.any((noteLabel) => noteLabel == label));
   }
 
   /// Checks that the current [status] is one of [statuses].
