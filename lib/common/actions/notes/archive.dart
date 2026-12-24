@@ -15,6 +15,9 @@ import 'unarchive.dart';
 ///
 /// When undoing an action on an archived note, [archivedTimes] holds its previous archiving time to restore.
 ///
+/// If [cancel] is `false`, the archiving is itself the cancellation of an unarchiving: no confirmation is asked,
+/// and it cannot be cancelled.
+///
 /// Returns `true` if the [note] was archived, `false` otherwise.
 Future<bool> archiveNote(
   BuildContext context,
@@ -24,12 +27,13 @@ Future<bool> archiveNote(
   bool cancel = true,
   Map<Note, DateTime?>? archivedTimes,
 }) async {
-  if (!await askForConfirmation(
-    context,
-    context.l.dialog_archive,
-    context.l.dialog_archive_body(1),
-    context.l.dialog_archive,
-  )) {
+  if (cancel &&
+      !await askForConfirmation(
+        context,
+        context.l.dialog_archive,
+        context.l.dialog_archive_body(1),
+        context.l.dialog_archive,
+      )) {
     return false;
   }
 
@@ -60,6 +64,9 @@ Future<bool> archiveNote(
 ///
 /// When undoing an action on archived notes, [archivedTimes] holds their previous archiving times to restore.
 ///
+/// If [cancel] is `false`, the archiving is itself the cancellation of an unarchiving: no confirmation is asked,
+/// and it cannot be cancelled.
+///
 /// Returns `true` if the [notes] were archived, `false` otherwise.
 Future<bool> archiveNotes(
   BuildContext context,
@@ -73,12 +80,13 @@ Future<bool> archiveNotes(
     return false;
   }
 
-  if (!await askForConfirmation(
-    context,
-    context.l.dialog_archive,
-    context.l.dialog_archive_body(notes.length),
-    context.l.dialog_archive,
-  )) {
+  if (cancel &&
+      !await askForConfirmation(
+        context,
+        context.l.dialog_archive,
+        context.l.dialog_archive_body(notes.length),
+        context.l.dialog_archive,
+      )) {
     return false;
   }
 
