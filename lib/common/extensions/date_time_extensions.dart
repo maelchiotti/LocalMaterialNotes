@@ -22,9 +22,10 @@ extension DateTimeExtensions on DateTime {
   /// Pattern: `{date} at {time}`.
   String yMMMMd_at_Hm(BuildContext context) {
     final localeName = context.l.localeName;
+    final local = toLocal();
 
-    final date = DateFormat.yMMMMd(localeName).format(this);
-    final time = DateFormat.Hm(localeName).format(this);
+    final date = DateFormat.yMMMMd(localeName).format(local);
+    final time = DateFormat.Hm(localeName).format(local);
 
     return '$date ${context.l.about_time_at} $time';
   }

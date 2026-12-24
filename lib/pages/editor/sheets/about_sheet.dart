@@ -49,12 +49,12 @@ class AboutSheet extends StatelessWidget {
             if (currentNote.archived && currentNote.archivedTime != null)
               ListTile(
                 title: Text(context.l.about_archived),
-                trailing: Text(currentNote.archivedTime!.toLocal().yMMMMd_at_Hm(context)),
+                trailing: Text(currentNote.archivedTime!.yMMMMd_at_Hm(context)),
               ),
             if (currentNote.deleted && currentNote.deletedTime != null)
               ListTile(
                 title: Text(context.l.about_deleted),
-                trailing: Text(currentNote.deletedTime!.toLocal().yMMMMd_at_Hm(context)),
+                trailing: Text(currentNote.deletedTime!.yMMMMd_at_Hm(context)),
               ),
             if (areLabelsEnabled)
               ListTile(title: Text(context.l.about_labels), trailing: Text('${currentNote.labelsCount}')),
