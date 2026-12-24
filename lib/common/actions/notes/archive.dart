@@ -13,6 +13,8 @@ import 'unarchive.dart';
 
 /// Archives the [note].
 ///
+/// When undoing an action on an archived note, [archivedTimes] holds its previous archiving time to restore.
+///
 /// Returns `true` if the [note] was archived, `false` otherwise.
 Future<bool> archiveNote(
   BuildContext context,
@@ -20,6 +22,7 @@ Future<bool> archiveNote(
   required Note note,
   bool pop = false,
   bool cancel = true,
+  Map<Note, DateTime?>? archivedTimes,
 }) async {
   if (!await askForConfirmation(
     context,
@@ -37,9 +40,9 @@ Future<bool> archiveNote(
 
   currentNoteNotifier.value = null;
 
-  final succeeded = await ref.read(notesProvider(status: note.status, label: currentLabelFilter).notifier).setArchived([
-    note,
-  ], true);
+  final succeeded = await ref
+      .read(notesProvider(status: note.status, label: currentLabelFilter).notifier)
+      .setArchived([note], true, archivedTimes: archivedTimes);
 
   if (succeeded && cancel && context.mounted) {
     SnackBarUtils().show(
@@ -55,8 +58,16 @@ Future<bool> archiveNote(
 
 /// Archives the [notes].
 ///
+/// When undoing an action on archived notes, [archivedTimes] holds their previous archiving times to restore.
+///
 /// Returns `true` if the [notes] were archived, `false` otherwise.
-Future<bool> archiveNotes(BuildContext context, WidgetRef ref, {required List<Note> notes, bool cancel = true}) async {
+Future<bool> archiveNotes(
+  BuildContext context,
+  WidgetRef ref, {
+  required List<Note> notes,
+  bool cancel = true,
+  Map<Note, DateTime?>? archivedTimes,
+}) async {
   if (!await askForConfirmation(
     context,
     context.l.dialog_archive,
@@ -68,7 +79,7 @@ Future<bool> archiveNotes(BuildContext context, WidgetRef ref, {required List<No
 
   final succeeded = await ref
       .read(notesProvider(status: notes.first.status, label: currentLabelFilter).notifier)
-      .setArchived(notes, true);
+      .setArchived(notes, true, archivedTimes: archivedTimes);
 
   if (context.mounted) {
     exitNotesSelectionMode(context, ref, notesStatus: notes.first.status);

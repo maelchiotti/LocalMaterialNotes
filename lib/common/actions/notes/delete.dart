@@ -39,6 +39,7 @@ Future<bool> deleteNote(
   currentNoteNotifier.value = null;
 
   final wasArchived = note.archived;
+  final archivedTimes = {note: note.archivedTime};
 
   final succeeded = await ref.read(notesProvider(status: note.status, label: currentLabelFilter).notifier).setDeleted([
     note,
@@ -49,7 +50,7 @@ Future<bool> deleteNote(
       context,
       text: context.l.snack_bar_deleted(1),
       onCancel: (globalRef) async => wasArchived
-          ? await _restoreArchivedNotes(globalRef, [note])
+          ? await _restoreArchivedNotes(globalRef, [note], archivedTimes)
           : await restoreNote(rootNavigatorKey.currentContext!, globalRef, note: note, cancel: false),
     );
   }
@@ -75,8 +76,9 @@ Future<bool> deleteNotes(BuildContext context, WidgetRef ref, {required List<Not
     return false;
   }
 
-  // Deleting the notes changes their status
+  // Deleting the notes changes their status and clears their archiving time
   final notesStatus = notes.first.status;
+  final archivedTimes = {for (final note in notes) note: note.archivedTime};
 
   final succeeded = await ref
       .read(notesProvider(status: notesStatus, label: currentLabelFilter).notifier)
@@ -91,7 +93,7 @@ Future<bool> deleteNotes(BuildContext context, WidgetRef ref, {required List<Not
       context,
       text: context.l.snack_bar_deleted(notes.length),
       onCancel: (globalRef) async => notesStatus == NoteStatus.archived
-          ? await _restoreArchivedNotes(globalRef, notes)
+          ? await _restoreArchivedNotes(globalRef, notes, archivedTimes)
           : await restoreNotes(rootNavigatorKey.currentContext!, globalRef, notes: notes, cancel: false),
     );
   }
@@ -99,11 +101,13 @@ Future<bool> deleteNotes(BuildContext context, WidgetRef ref, {required List<Not
   return succeeded;
 }
 
-/// Moves the deleted [notes] back to the archives, to cancel their deletion.
+/// Moves the deleted [notes] back to the archives with their previous [archivedTimes], to cancel their deletion.
 ///
 /// Doesn't ask for a confirmation. Exits the selection mode, as reloading the notes unselects them.
-Future<bool> _restoreArchivedNotes(WidgetRef ref, List<Note> notes) async {
-  final succeeded = await ref.read(notesProvider(status: NoteStatus.deleted).notifier).setArchived(notes, true);
+Future<bool> _restoreArchivedNotes(WidgetRef ref, List<Note> notes, Map<Note, DateTime?> archivedTimes) async {
+  final succeeded = await ref
+      .read(notesProvider(status: NoteStatus.deleted).notifier)
+      .setArchived(notes, true, archivedTimes: archivedTimes);
 
   isNotesSelectionModeNotifier.value = false;
 

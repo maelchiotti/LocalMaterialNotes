@@ -193,7 +193,9 @@ class Notes extends _$Notes {
   /// Sets whether the [notesToSet] are archived to [archived] in the database.
   ///
   /// If they are deleted, they are also restored from the bin.
-  Future<bool> setArchived(List<Note> notesToSet, bool archived) async {
+  ///
+  /// When undoing an action on archived notes, [archivedTimes] holds their previous archiving times to restore.
+  Future<bool> setArchived(List<Note> notesToSet, bool archived, {Map<Note, DateTime?>? archivedTimes}) async {
     _checkStatus([NoteStatus.available, NoteStatus.archived, NoteStatus.deleted]);
 
     // Ignore empty notes (in a copy, to leave the list of the caller unchanged)
@@ -204,6 +206,11 @@ class Notes extends _$Notes {
       note.deleted = false;
       note.deletedTime = null;
       note.archived = archived;
+      if (!archived) {
+        note.archivedTime = null;
+      } else {
+        note.archivedTime = archivedTimes != null ? archivedTimes[note] : DateTime.timestamp();
+      }
     }
 
     try {
@@ -231,6 +238,7 @@ class Notes extends _$Notes {
     for (final note in notesToSet) {
       note.pinned = false;
       note.archived = false;
+      note.archivedTime = null;
       note.deleted = deleted;
       note.deletedTime = deleted ? DateTime.timestamp() : null;
     }
