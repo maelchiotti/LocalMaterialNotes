@@ -1423,7 +1423,7 @@
   },
   "snack_bar_change_not_saved": "The change could not be saved.",
   "@snack_bar_change_not_saved": {
-    "description": "Snack bar informing that a change of notes (pin, lock, archive, unarchive, delete or restore) failed because it could not be saved."
+    "description": "Snack bar informing that a change of notes (edit, pin, lock, archive, unarchive, delete or restore) failed because it could not be saved."
   },
   "snack_bar_copied": "Content of the {count, plural, one{note} other{notes}} copied to the clipboard.",
   "@snack_bar_copied": {

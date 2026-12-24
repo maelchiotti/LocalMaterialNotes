@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -7,7 +5,6 @@ import '../../../../common/constants/paddings.dart';
 import '../../../../common/extensions/build_context_extension.dart';
 import '../../../../common/preferences/preference_key.dart';
 import '../../../../models/note/note.dart';
-import '../../../../common/actions/notes/edit.dart';
 
 /// Title editor.
 class TitleEditor extends ConsumerStatefulWidget {
@@ -17,6 +14,7 @@ class TitleEditor extends ConsumerStatefulWidget {
     required this.note,
     required this.readOnly,
     required this.isNewNote,
+    required this.onChanged,
     required this.onSubmitted,
   });
 
@@ -28,6 +26,9 @@ class TitleEditor extends ConsumerStatefulWidget {
 
   /// Whether the note was just created.
   final bool isNewNote;
+
+  /// Called when the note has changed.
+  final ValueChanged<Note> onChanged;
 
   /// Called when the title is submitted.
   final VoidCallback onSubmitted;
@@ -54,11 +55,10 @@ class _TitleEditorState extends ConsumerState<TitleEditor> {
     super.dispose();
   }
 
-  /// Saves the [newTitle] of the note in the database.
   void onChanged(String newTitle) {
     final note = widget.note..title = newTitle;
 
-    unawaited(editNote(ref, note));
+    widget.onChanged(note);
   }
 
   @override

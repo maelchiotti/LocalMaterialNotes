@@ -11,6 +11,7 @@ import '../../common/extensions/build_context_extension.dart';
 import '../../common/navigation/app_bars/notes/editor_app_bar.dart';
 import '../../common/navigation/top_navigation.dart';
 import '../../common/preferences/preference_key.dart';
+import '../../common/ui/snack_bar_utils.dart';
 import '../../common/widgets/placeholders/loading_placeholder.dart';
 import '../../models/note/note.dart';
 import '../../models/note/note_status.dart';
@@ -46,6 +47,12 @@ class EditorPage extends ConsumerStatefulWidget {
 class _EditorState extends ConsumerState<EditorPage> {
   Timer? saveDebounce;
   Note? pendingNote;
+
+  /// The last save that was started, which can still be running.
+  Future<void>? lastSave;
+
+  /// Whether the last save failed, to only tell it once to the user while the failure lasts.
+  bool saveFailed = false;
 
   /// Focus node of the content editor.
   ///
@@ -93,7 +100,7 @@ class _EditorState extends ConsumerState<EditorPage> {
   /// Saves the pending changes, then removes the empty notes.
   ///
   /// The empty notes are listed before the save, as a note created while it is in progress is empty but must be kept.
-  /// They are only removed once the save is finished: until then, a new note can still be empty in the database.
+  /// They are only removed once the saves are finished: until then, a new note can still be empty in the database.
   ///
   /// Uses the global reference, as the one of this page cannot be used once it is disposed.
   Future<void> saveAndRemoveEmpty() async {
@@ -108,10 +115,15 @@ class _EditorState extends ConsumerState<EditorPage> {
       (note.archived ? emptyArchivedNotes : emptyAvailableNotes).add(note);
     }
 
-    // If the save failed, the note can be empty in the database even though it has some content
-    if (!await savePendingNote(globalRef)) {
-      return;
-    }
+    // The timer cannot save the note anymore once this page is disposed
+    saveDebounce?.cancel();
+
+    // Tell the user again if the text cannot be saved, as this is the last attempt
+    saveFailed = false;
+
+    // If the save that is still running fails, the note is pending again
+    await lastSave;
+    await savePendingNote(globalRef);
 
     await availableNotifier.removeEmpty(emptyAvailableNotes);
     await archivedNotifier.removeEmpty(emptyArchivedNotes);
@@ -119,16 +131,17 @@ class _EditorState extends ConsumerState<EditorPage> {
 
   /// If a save is waiting to happen, performs it immediately.
   ///
-  /// Returns `false` if the save failed, `true` otherwise.
-  Future<bool> savePendingNote([WidgetRef? widgetRef]) async {
+  /// A note that was moved to the bin after its save failed is ignored: it cannot be edited, and was saved by the move.
+  Future<void> savePendingNote([WidgetRef? widgetRef]) async {
     final note = pendingNote;
-    if (note == null) {
-      return true;
+    if (note == null || note.deleted) {
+      return;
     }
 
     saveDebounce?.cancel();
+    pendingNote = null;
 
-    return await save(note, widgetRef);
+    await save(note, widgetRef);
   }
 
   /// Saves the pending changes when an action is about to move the note to another status and close the editor.
@@ -144,13 +157,30 @@ class _EditorState extends ConsumerState<EditorPage> {
     pendingNote = note;
 
     saveDebounce?.cancel();
-    saveDebounce = Timer(const Duration(milliseconds: 1000), () => unawaited(save(note)));
+    saveDebounce = Timer(const Duration(milliseconds: 1000), () => unawaited(savePendingNote()));
   }
 
-  Future<bool> save(Note note, [WidgetRef? widgetRef]) async {
-    pendingNote = null;
+  Future<void> save(Note note, [WidgetRef? widgetRef]) {
+    return lastSave = performSave(note, widgetRef ?? ref);
+  }
 
-    return await editNote(widgetRef ?? ref, note);
+  /// Saves the [note]. If it fails, tells the user and keeps the [note] pending, so that a later save can write it.
+  Future<void> performSave(Note note, WidgetRef widgetRef) async {
+    unsavedNotes.add(note);
+
+    if (await editNote(widgetRef, note)) {
+      unsavedNotes.remove(note);
+      saveFailed = false;
+
+      return;
+    }
+
+    pendingNote = note;
+
+    if (!saveFailed) {
+      saveFailed = true;
+      SnackBarUtils().showChangeNotSaved();
+    }
   }
 
   FleatherController getFleatherController(RichTextNote note) {
@@ -254,6 +284,7 @@ class _EditorState extends ConsumerState<EditorPage> {
                           note: note,
                           readOnly: readOnly,
                           isNewNote: widget.isNewNote,
+                          onChanged: (note) => unawaited(save(note)),
                           onSubmitted: requestEditorFocus,
                         ),
                         Gap(8.0),

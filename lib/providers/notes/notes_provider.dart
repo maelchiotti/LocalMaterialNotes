@@ -9,6 +9,7 @@ import '../../models/label/label.dart';
 import '../../models/note/note.dart';
 import '../../models/note/note_status.dart';
 import '../../services/notes/notes_service.dart';
+import '../notifiers/notifiers.dart';
 
 part 'notes_provider.g.dart';
 
@@ -304,8 +305,10 @@ class Notes extends _$Notes {
   /// They can be outdated copies of notes edited through another provider, that now have some content.
   List<Note> getEmpty() => state.value?.where((note) => note.isEmpty).toList() ?? [];
 
-  /// Removes the [emptyNotes], except the ones that have some content in the database.
+  /// Removes the [emptyNotes], except the ones that have some content in the database or some unsaved changes.
   Future<void> removeEmpty(List<Note> emptyNotes) async {
+    emptyNotes = emptyNotes.where((note) => !unsavedNotes.contains(note)).toList();
+
     if (emptyNotes.isEmpty) {
       return;
     }
