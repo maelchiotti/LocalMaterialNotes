@@ -1,4 +1,3 @@
-import 'package:fleather/fleather.dart';
 import 'package:flutter/material.dart';
 
 import '../../common/preferences/preference_key.dart';
@@ -26,9 +25,6 @@ final isLabelsSelectionModeNotifier = ValueNotifier(false);
 
 /// Notifier for the currently displayed note.
 final currentNoteNotifier = CurrentNoteNotifier();
-
-/// Notifier for the fleather editor controller of the currently displayed note.
-final fleatherControllerNotifier = ValueNotifier<FleatherController?>(null);
 
 /// Notifier for whether the undo action can be used on the currently displayed note.
 final fleatherControllerCanUndoNotifier = ValueNotifier(false);

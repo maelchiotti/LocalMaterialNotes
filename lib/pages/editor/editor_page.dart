@@ -27,8 +27,14 @@ import 'widgets/toolbar/toolbar.dart';
 
 /// Editor page.
 class EditorPage extends ConsumerStatefulWidget {
-  /// Page allowing to edit a note.
-  const EditorPage({super.key, required this.isNewNote});
+  /// Page allowing to edit the [note].
+  const EditorPage({super.key, required this.note, required this.isNewNote});
+
+  /// The note to edit.
+  ///
+  /// Several editors can be opened on top of each other, for example when sharing a text to the application. Each one
+  /// must only use its own note, and not the current one, which is the note of the last opened editor.
+  final Note note;
 
   /// Whether the note was just created.
   final bool isNewNote;
@@ -40,6 +46,11 @@ class EditorPage extends ConsumerStatefulWidget {
 class _EditorState extends ConsumerState<EditorPage> {
   Timer? saveDebounce;
   Note? pendingNote;
+
+  /// Focus node of the content editor.
+  ///
+  /// Not shared between the editors, otherwise they would all be connected to the keyboard at the same time.
+  final editorFocusNode = FocusNode(debugLabel: 'Editor focus node');
 
   FleatherController? _fleatherController;
   RichTextNote? _fleatherControllerNote;
@@ -72,8 +83,8 @@ class _EditorState extends ConsumerState<EditorPage> {
     // ignore: riverpod_lint/avoid_ref_inside_state_dispose
     globalRef.read(notesProvider(status: NoteStatus.archived).notifier).removeEmpty();
 
-    fleatherControllerNotifier.value = null;
     _fleatherController?.dispose();
+    editorFocusNode.dispose();
 
     super.dispose();
   }
@@ -146,37 +157,41 @@ class _EditorState extends ConsumerState<EditorPage> {
         return ValueListenableBuilder(
           valueListenable: isEditModeNotifier,
           builder: (context, isEditorInEditMode, child) {
-            if (currentNote == null) {
+            // An action moved the note to another status and is closing this editor. If it is not being closed, then the
+            // action was performed in another editor that was opened on top of this one.
+            if (currentNote == null && !(ModalRoute.of(context)?.isActive ?? true)) {
               return const LoadingPlaceholder();
             }
+
+            final note = widget.note;
 
             final showEditorModeButton = PreferenceKey.editorModeButton.preferenceOrDefault;
             final focusTitleOnNewNote = PreferenceKey.focusTitleOnNewNote.preferenceOrDefault;
             final enableLabels = PreferenceKey.enableLabels.preferenceOrDefault;
             final showLabelsListInEditorPage = PreferenceKey.showLabelsListInEditorPage.preferenceOrDefault;
 
-            final readOnly = currentNote.deleted || (showEditorModeButton && !isEditorInEditMode);
+            final readOnly = note.deleted || (showEditorModeButton && !isEditorInEditMode);
             final autofocus = widget.isNewNote && !focusTitleOnNewNote;
-            final showLabelsList =
-                enableLabels && showLabelsListInEditorPage && currentNote.labelsVisibleSorted.isNotEmpty;
+            final showLabelsList = enableLabels && showLabelsListInEditorPage && note.labelsVisibleSorted.isNotEmpty;
 
             Widget contentEditor;
             Widget? toolbar;
-            switch (currentNote) {
+            switch (note) {
               case PlainTextNote note:
                 contentEditor = PlainTextEditor(
                   note: note,
                   readOnly: readOnly,
+                  focusNode: editorFocusNode,
                   autofocus: autofocus,
                   onChanged: scheduleSave,
                 );
               case RichTextNote note:
                 final fleatherController = getFleatherController(note);
-                fleatherControllerNotifier.value = fleatherController;
                 contentEditor = RichTextEditor(
                   note: note,
                   fleatherController: fleatherController,
                   readOnly: readOnly,
+                  focusNode: editorFocusNode,
                   autofocus: autofocus,
                   onChanged: scheduleSave,
                 );
@@ -185,6 +200,7 @@ class _EditorState extends ConsumerState<EditorPage> {
                 contentEditor = MarkdownEditor(
                   note: note,
                   readOnly: readOnly,
+                  focusNode: editorFocusNode,
                   autofocus: autofocus,
                   onChanged: scheduleSave,
                 );
@@ -198,13 +214,21 @@ class _EditorState extends ConsumerState<EditorPage> {
             }
 
             final editor = Scaffold(
-              appBar: const TopNavigation(appbar: EditorAppBar(), notesStatus: NoteStatus.available),
+              appBar: TopNavigation(
+                appbar: EditorAppBar(note: note, fleatherController: _fleatherController),
+                notesStatus: NoteStatus.available,
+              ),
               body: Column(
                 children: [
                   Expanded(
                     child: Column(
                       children: [
-                        TitleEditor(readOnly: readOnly, isNewNote: widget.isNewNote, onSubmitted: requestEditorFocus),
+                        TitleEditor(
+                          note: note,
+                          readOnly: readOnly,
+                          isNewNote: widget.isNewNote,
+                          onSubmitted: requestEditorFocus,
+                        ),
                         Gap(8.0),
                         Expanded(child: contentEditor),
                       ],
@@ -213,8 +237,8 @@ class _EditorState extends ConsumerState<EditorPage> {
                   SafeArea(
                     child: Column(
                       children: [
-                        if (showLabelsList) EditorLabelsList(readOnly: readOnly),
-                        if (toolbar != null && isEditorInEditMode && !currentNote.deleted) toolbar,
+                        if (showLabelsList) EditorLabelsList(note: note, readOnly: readOnly),
+                        if (toolbar != null && isEditorInEditMode && !note.deleted) toolbar,
                       ],
                     ),
                   ),
@@ -223,7 +247,7 @@ class _EditorState extends ConsumerState<EditorPage> {
             );
 
             // If the note should not be locked, directly return the editor
-            if (!currentNote.requiresAuthentication) {
+            if (!note.requiresAuthentication) {
               return editor;
             }
 

@@ -162,7 +162,7 @@ final editorRoute = GoRoute(
   builder: (context, state) {
     final extras = state.extra as EditorPageExtra;
 
-    return EditorPage(isNewNote: extras.isNewNote);
+    return EditorPage(note: extras.note, isNewNote: extras.isNewNote);
   },
 );
 

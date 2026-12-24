@@ -6,12 +6,20 @@ import '../../../../common/extensions/build_context_extension.dart';
 import '../../../../common/preferences/preference_key.dart';
 import '../../../../models/note/note.dart';
 import '../../../../common/actions/notes/edit.dart';
-import '../../../../providers/notifiers/notifiers.dart';
 
 /// Title editor.
 class TitleEditor extends ConsumerStatefulWidget {
-  /// Text field allowing to edit the title of a note.
-  const TitleEditor({super.key, required this.readOnly, required this.isNewNote, required this.onSubmitted});
+  /// Text field allowing to edit the title of the [note].
+  const TitleEditor({
+    super.key,
+    required this.note,
+    required this.readOnly,
+    required this.isNewNote,
+    required this.onSubmitted,
+  });
+
+  /// The note to display.
+  final Note note;
 
   /// Whether the page is read only.
   final bool readOnly;
@@ -34,7 +42,7 @@ class _TitleEditorState extends ConsumerState<TitleEditor> {
   void initState() {
     super.initState();
 
-    titleController = TextEditingController(text: currentNoteNotifier.value?.title);
+    titleController = TextEditingController(text: widget.note.title);
   }
 
   @override
@@ -44,13 +52,9 @@ class _TitleEditorState extends ConsumerState<TitleEditor> {
     super.dispose();
   }
 
-  /// Saves the [newTitle] of the [note] in the database.
-  void onChanged(Note? note, String? newTitle) {
-    if (note == null || newTitle == null) {
-      return;
-    }
-
-    note.title = newTitle;
+  /// Saves the [newTitle] of the note in the database.
+  void onChanged(String newTitle) {
+    final note = widget.note..title = newTitle;
 
     editNote(ref, note);
   }
@@ -64,21 +68,16 @@ class _TitleEditorState extends ConsumerState<TitleEditor> {
 
     return Padding(
       padding: Paddings.pageHorizontal,
-      child: ValueListenableBuilder(
-        valueListenable: currentNoteNotifier,
-        builder: (context, currentNote, child) {
-          return TextField(
-            readOnly: widget.readOnly,
-            autofocus: widget.isNewNote && focusTitleOnNewNote,
-            textCapitalization: TextCapitalization.sentences,
-            textInputAction: TextInputAction.next,
-            style: titleStyle,
-            decoration: InputDecoration.collapsed(hintText: context.l.hint_title),
-            controller: titleController,
-            onChanged: (text) => onChanged(currentNote, text),
-            onSubmitted: (_) => widget.onSubmitted(),
-          );
-        },
+      child: TextField(
+        readOnly: widget.readOnly,
+        autofocus: widget.isNewNote && focusTitleOnNewNote,
+        textCapitalization: TextCapitalization.sentences,
+        textInputAction: TextInputAction.next,
+        style: titleStyle,
+        decoration: InputDecoration.collapsed(hintText: context.l.hint_title),
+        controller: titleController,
+        onChanged: onChanged,
+        onSubmitted: (_) => widget.onSubmitted(),
       ),
     );
   }

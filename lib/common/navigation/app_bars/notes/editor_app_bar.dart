@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 
+import '../../../../models/note/note.dart';
 import '../../../../models/note/note_status.dart';
 import '../../../../models/note/types/note_type.dart';
 import '../../../../providers/notifiers/notifiers.dart';
@@ -20,15 +21,20 @@ import '../../../constants/sizes.dart';
 import '../../../extensions/build_context_extension.dart';
 import '../../../preferences/preference_key.dart';
 import '../../../system_utils.dart';
-import '../../../widgets/placeholders/empty_placeholder.dart';
 import '../../enums/editor/editor_archived_menu_option.dart';
 import '../../enums/editor/editor_available_menu_option.dart';
 import '../../enums/editor/editor_deleted_menu_option.dart';
 
 /// Editor app bar.
 class EditorAppBar extends ConsumerStatefulWidget {
-  /// App bar of the editor page allowing to perform actions on the note.
-  const EditorAppBar({super.key});
+  /// App bar of the editor page allowing to perform actions on the [note].
+  const EditorAppBar({super.key, required this.note, required this.fleatherController});
+
+  /// The note opened in the editor.
+  final Note note;
+
+  /// The controller of the rich text editor, if the [note] is a rich text note.
+  final FleatherController? fleatherController;
 
   @override
   ConsumerState<EditorAppBar> createState() => _BackAppBarState();
@@ -43,11 +49,7 @@ class _BackAppBarState extends ConsumerState<EditorAppBar> {
   Future<void> onAvailableMenuOptionSelected(EditorAvailableMenuOption menuOption) async {
     SystemUtils().closeKeyboard();
 
-    final note = currentNoteNotifier.value;
-
-    if (note == null) {
-      return;
-    }
+    final note = widget.note;
 
     switch (menuOption) {
       case EditorAvailableMenuOption.copy:
@@ -68,7 +70,7 @@ class _BackAppBarState extends ConsumerState<EditorAppBar> {
         await deleteNote(context, ref, note: note, pop: true);
       case EditorAvailableMenuOption.about:
         // Use the root navigator key to avoid popping to the lock screen
-        await showAboutNote();
+        await showAboutNote(note);
     }
   }
 
@@ -76,11 +78,7 @@ class _BackAppBarState extends ConsumerState<EditorAppBar> {
   Future<void> onArchivedMenuOptionSelected(EditorArchivedMenuOption menuOption) async {
     SystemUtils().closeKeyboard();
 
-    final note = currentNoteNotifier.value;
-
-    if (note == null) {
-      return;
-    }
+    final note = widget.note;
 
     switch (menuOption) {
       case EditorArchivedMenuOption.copy:
@@ -94,7 +92,7 @@ class _BackAppBarState extends ConsumerState<EditorAppBar> {
       case EditorArchivedMenuOption.delete:
         await deleteNote(context, ref, note: note, pop: true);
       case EditorArchivedMenuOption.about:
-        await showAboutNote();
+        await showAboutNote(note);
     }
   }
 
@@ -102,11 +100,7 @@ class _BackAppBarState extends ConsumerState<EditorAppBar> {
   Future<void> onDeletedMenuOptionSelected(EditorDeletedMenuOption menuOption) async {
     SystemUtils().closeKeyboard();
 
-    final note = currentNoteNotifier.value;
-
-    if (note == null) {
-      return;
-    }
+    final note = widget.note;
 
     switch (menuOption) {
       case EditorDeletedMenuOption.restore:
@@ -114,13 +108,13 @@ class _BackAppBarState extends ConsumerState<EditorAppBar> {
       case EditorDeletedMenuOption.deletePermanently:
         await permanentlyDeleteNote(context, ref, note: note, pop: true);
       case EditorDeletedMenuOption.about:
-        await showAboutNote();
+        await showAboutNote(note);
     }
   }
 
   /// Undo the last action in the rich text editor.
   void undo() {
-    final editorController = fleatherControllerNotifier.value;
+    final editorController = widget.fleatherController;
 
     if (editorController == null || !editorController.canUndo) {
       return;
@@ -131,7 +125,7 @@ class _BackAppBarState extends ConsumerState<EditorAppBar> {
 
   /// Redo the last action in the rich text editor.
   void redo() {
-    final editorController = fleatherControllerNotifier.value;
+    final editorController = widget.fleatherController;
 
     if (editorController == null || !editorController.canRedo) {
       return;
@@ -142,13 +136,8 @@ class _BackAppBarState extends ConsumerState<EditorAppBar> {
 
   @override
   Widget build(BuildContext context) {
-    final note = currentNoteNotifier.value;
-
-    if (note == null) {
-      return EmptyPlaceholder();
-    }
-
-    final editorController = fleatherControllerNotifier.value;
+    final note = widget.note;
+    final editorController = widget.fleatherController;
     final showEditorModeButton = PreferenceKey.editorModeButton.preferenceOrDefault;
     final enableLabels = PreferenceKey.enableLabels.preferenceOrDefault;
     final lockNote = PreferenceKey.lockNote.preferenceOrDefault;
