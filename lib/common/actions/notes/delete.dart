@@ -186,9 +186,10 @@ Future<bool> emptyBin(BuildContext context, WidgetRef ref) async {
     return false;
   }
 
-  isNotesSelectionModeNotifier.value = false;
-
-  canPopNotifier.update();
+  // Emptying the bin removes the button that provides the context, so exit the selection mode before
+  if (context.mounted) {
+    exitNotesSelectionMode(context, ref, notesStatus: NoteStatus.deleted);
+  }
 
   final succeeded = await ref.read(notesProvider(status: NoteStatus.deleted).notifier).emptyBin();
 
