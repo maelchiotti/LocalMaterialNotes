@@ -52,6 +52,7 @@ class _EditorState extends ConsumerState<EditorPage> {
     super.initState();
 
     appLifecycleListener = AppLifecycleListener(onPause: savePendingNote);
+    currentNoteNotifier.addListener(onCurrentNoteChanged);
 
     // If this is a new note, force the editor to be in edit mode on first build
     if (widget.isNewNote) {
@@ -62,6 +63,7 @@ class _EditorState extends ConsumerState<EditorPage> {
   @override
   void dispose() {
     appLifecycleListener.dispose();
+    currentNoteNotifier.removeListener(onCurrentNoteChanged);
 
     savePendingNote(globalRef);
 
@@ -89,6 +91,15 @@ class _EditorState extends ConsumerState<EditorPage> {
 
     saveDebounce?.cancel();
     save(note, widgetRef);
+  }
+
+  /// Saves the pending changes when an action is about to move the note to another status and close the editor.
+  ///
+  /// The save must start before the status changes: a note that is already in the bin cannot be edited.
+  void onCurrentNoteChanged() {
+    if (currentNoteNotifier.value == null) {
+      savePendingNote();
+    }
   }
 
   void scheduleSave(Note note) {
