@@ -190,8 +190,10 @@ class Notes extends _$Notes {
   }
 
   /// Sets whether the [notesToSet] are archived to [archived] in the database.
+  ///
+  /// If they are deleted, they are also restored from the bin.
   Future<bool> setArchived(List<Note> notesToSet, bool archived) async {
-    _checkStatus([NoteStatus.available, NoteStatus.archived]);
+    _checkStatus([NoteStatus.available, NoteStatus.archived, NoteStatus.deleted]);
 
     // Ignore empty notes (in a copy, to leave the list of the caller unchanged)
     notesToSet = notesToSet.where((note) => !note.isEmpty).toList();
@@ -199,6 +201,7 @@ class Notes extends _$Notes {
     for (final note in notesToSet) {
       note.pinned = false;
       note.deleted = false;
+      note.deletedTime = null;
       note.archived = archived;
     }
 
