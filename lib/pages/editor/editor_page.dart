@@ -90,7 +90,7 @@ class _EditorState extends ConsumerState<EditorPage> {
     editorFocusNode.requestFocus();
   }
 
-  /// Saves the pending changes, then removes the empty notes.
+  /// Saves the pending changes, then removes the empty notes that are not open in another editor.
   ///
   /// The empty notes are listed before the save, as a note created while it is in progress is empty but must be kept.
   /// They are only removed once the save is finished: until then, a new note can still be empty in the database.
@@ -107,6 +107,11 @@ class _EditorState extends ConsumerState<EditorPage> {
     if (note != null && note.isEmpty) {
       (note.archived ? emptyArchivedNotes : emptyAvailableNotes).add(note);
     }
+
+    // A note open in another editor would lose its labels if it was deleted, then saved again by that editor.
+    // It is removed when its last editor is closed, if it is still empty.
+    emptyAvailableNotes.removeWhere(openNotes.contains);
+    emptyArchivedNotes.removeWhere(openNotes.contains);
 
     // If the save failed, the note can be empty in the database even though it has some content
     if (!await savePendingNote(globalRef)) {
