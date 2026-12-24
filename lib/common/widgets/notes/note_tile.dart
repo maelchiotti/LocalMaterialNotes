@@ -15,6 +15,7 @@ import '../../actions/notes/select.dart';
 import '../../constants/paddings.dart';
 import '../../constants/sizes.dart';
 import '../../enums/swipe_direction.dart';
+import '../../extensions/build_context_extension.dart';
 import '../../extensions/color_extension.dart';
 import '../../extensions/date_time_extensions.dart';
 import '../../preferences/enums/layout.dart';
@@ -193,46 +194,47 @@ class _NoteTileState extends ConsumerState<NoteTile> {
     toggleSelectNote(ref, note: widget.note);
   }
 
-  /// Returns the dates to show on the tile, with their icon, depending on the settings and the status of the note.
-  List<({IconData icon, DateTime date})> getDates() {
+  /// Returns the dates to show on the tile, with their icon and label, depending on the settings and the status of the note.
+  List<({IconData icon, String label, DateTime date})> getDates() {
     final note = widget.note;
 
     return [
       if (PreferenceKey.showCreatedDateOnNoteTile.preferenceOrDefault)
-        (icon: Symbols.calendar_add_on, date: note.createdTime),
+        (icon: Symbols.calendar_add_on, label: context.l.about_created, date: note.createdTime),
       if (PreferenceKey.showEditedDateOnNoteTile.preferenceOrDefault)
-        (icon: Icons.edit_calendar, date: note.editedTime),
+        (icon: Icons.edit_calendar, label: context.l.about_last_edited, date: note.editedTime),
       if (PreferenceKey.showArchivedDateOnNoteTile.preferenceOrDefault &&
           note.status == NoteStatus.archived &&
           note.archivedTime != null)
-        (icon: Icons.archive, date: note.archivedTime!),
+        (icon: Icons.archive, label: context.l.about_archived, date: note.archivedTime!),
       if (PreferenceKey.showDeletedDateOnNoteTile.preferenceOrDefault &&
           note.status == NoteStatus.deleted &&
           note.deletedTime != null)
-        (icon: Icons.delete, date: note.deletedTime!),
+        (icon: Icons.delete, label: context.l.about_deleted, date: note.deletedTime!),
     ];
   }
 
-  /// Builds the line showing the [dates] of the note with the [style].
-  Widget buildDates(List<({IconData icon, DateTime date})> dates, TextStyle style) {
+  /// Builds the [dates] of the note with the [style], on several lines if they don't fit on one.
+  Widget buildDates(List<({IconData icon, String label, DateTime date})> dates, TextStyle style) {
     final iconSize = (style.fontSize ?? 12) + 2;
 
-    return Text.rich(
-      TextSpan(
-        children: [
-          for (final (index, date) in dates.indexed) ...[
-            if (index > 0) const TextSpan(text: '   '),
-            WidgetSpan(
-              alignment: PlaceholderAlignment.middle,
-              child: Icon(date.icon, size: iconSize, color: style.color),
+    return Wrap(
+      spacing: 8,
+      children: [
+        for (final date in dates)
+          Text.rich(
+            TextSpan(
+              children: [
+                WidgetSpan(
+                  alignment: PlaceholderAlignment.middle,
+                  child: Icon(date.icon, size: iconSize, color: style.color, semanticLabel: date.label),
+                ),
+                TextSpan(text: ' ${date.date.yMMMd(context)}'),
+              ],
             ),
-            TextSpan(text: ' ${date.date.yMMMd(context)}'),
-          ],
-        ],
-      ),
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: style,
+            style: style,
+          ),
+      ],
     );
   }
 
