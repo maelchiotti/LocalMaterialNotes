@@ -14,6 +14,9 @@ import 'select.dart';
 
 /// Deletes the [note].
 ///
+/// If [cancel] is `false`, the deletion is itself the cancellation of a restoration: no confirmation is asked,
+/// and it cannot be cancelled.
+///
 /// Returns `true` if the [note] was deleted, `false` otherwise.
 Future<bool> deleteNote(
   BuildContext context,
@@ -22,12 +25,13 @@ Future<bool> deleteNote(
   bool pop = false,
   bool cancel = true,
 }) async {
-  if (!await askForConfirmation(
-    context,
-    context.l.dialog_delete,
-    context.l.dialog_delete_body(1),
-    context.l.dialog_delete,
-  )) {
+  if (cancel &&
+      !await askForConfirmation(
+        context,
+        context.l.dialog_delete,
+        context.l.dialog_delete_body(1),
+        context.l.dialog_delete,
+      )) {
     return false;
   }
 
@@ -60,6 +64,9 @@ Future<bool> deleteNote(
 
 /// Deletes the [notes].
 ///
+/// If [cancel] is `false`, the deletion is itself the cancellation of a restoration: no confirmation is asked,
+/// and it cannot be cancelled.
+///
 /// Returns `true` if the [notes] were deleted, `false` otherwise.
 Future<bool> deleteNotes(BuildContext context, WidgetRef ref, {required List<Note> notes, bool cancel = true}) async {
   // The selection can be empty, as unselecting all the notes doesn't exit the selection mode
@@ -67,12 +74,13 @@ Future<bool> deleteNotes(BuildContext context, WidgetRef ref, {required List<Not
     return false;
   }
 
-  if (!await askForConfirmation(
-    context,
-    context.l.dialog_delete,
-    context.l.dialog_delete_body(notes.length),
-    context.l.dialog_delete,
-  )) {
+  if (cancel &&
+      !await askForConfirmation(
+        context,
+        context.l.dialog_delete,
+        context.l.dialog_delete_body(notes.length),
+        context.l.dialog_delete,
+      )) {
     return false;
   }
 

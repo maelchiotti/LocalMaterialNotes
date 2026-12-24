@@ -14,6 +14,9 @@ import 'select.dart';
 
 /// Unarchives the [note].
 ///
+/// If [cancel] is `false`, the unarchiving is itself the cancellation of an archiving: no confirmation is asked,
+/// and it cannot be cancelled.
+///
 /// Returns `true` if the [note] was unarchived, `false` otherwise.
 Future<bool> unarchiveNote(
   BuildContext context,
@@ -22,12 +25,13 @@ Future<bool> unarchiveNote(
   bool pop = false,
   bool cancel = true,
 }) async {
-  if (!await askForConfirmation(
-    context,
-    context.l.dialog_unarchive,
-    context.l.dialog_unarchive_body(1),
-    context.l.dialog_unarchive,
-  )) {
+  if (cancel &&
+      !await askForConfirmation(
+        context,
+        context.l.dialog_unarchive,
+        context.l.dialog_unarchive_body(1),
+        context.l.dialog_unarchive,
+      )) {
     return false;
   }
 
@@ -63,6 +67,9 @@ Future<bool> unarchiveNote(
 
 /// Unarchives the [notes].
 ///
+/// If [cancel] is `false`, the unarchiving is itself the cancellation of an archiving: no confirmation is asked,
+/// and it cannot be cancelled.
+///
 /// Returns `true` if the [notes] were unarchived, `false` otherwise.
 Future<bool> unarchiveNotes(
   BuildContext context,
@@ -75,12 +82,13 @@ Future<bool> unarchiveNotes(
     return false;
   }
 
-  if (!await askForConfirmation(
-    context,
-    context.l.dialog_unarchive,
-    context.l.dialog_unarchive_body(notes.length),
-    context.l.dialog_unarchive,
-  )) {
+  if (cancel &&
+      !await askForConfirmation(
+        context,
+        context.l.dialog_unarchive,
+        context.l.dialog_unarchive_body(notes.length),
+        context.l.dialog_unarchive,
+      )) {
     return false;
   }
 
