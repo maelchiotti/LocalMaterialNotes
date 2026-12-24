@@ -281,7 +281,7 @@ class ManualBackupService {
   /// Automatically exports all the notes in a JSON file.
   ///
   /// If [encrypt] is enabled, the title and the content of the notes is encrypted with the [password].
-  Future<bool> autoExportAsJson(bool encrypt, String password) async {
+  Future<bool> autoExportAsJson(bool encrypt, String? password) async {
     return await _exportAsJson(
       encrypt: encrypt,
       password: password,

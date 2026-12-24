@@ -164,7 +164,8 @@ class AutoExportUtils {
     var exported = false;
     try {
       final encrypt = PreferenceKey.autoExportEncryption.preferenceOrDefault;
-      final password = await PreferenceKey.autoExportPassword.preferenceOrDefaultSecure;
+      // Only read the secure storage when needed, so that its failure does not prevent an export without encryption
+      final password = encrypt ? await PreferenceKey.autoExportPassword.preferenceOrDefaultSecure : null;
 
       exported = await ManualBackupService().autoExportAsJson(encrypt, password);
     } catch (exception, stackTrace) {
