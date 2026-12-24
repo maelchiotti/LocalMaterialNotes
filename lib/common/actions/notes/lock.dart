@@ -9,7 +9,19 @@ import '../authentication.dart';
 import 'select.dart';
 
 /// Toggles whether the [notes] are locked.
-Future<bool> toggleLockNotes(BuildContext context, WidgetRef ref, {required List<Note> notes}) async {
+///
+/// If [exitSelectionMode] is `true`, the [notes] are the selected ones: the selection mode is exited afterwards.
+Future<bool> toggleLockNotes(
+  BuildContext context,
+  WidgetRef ref, {
+  required List<Note> notes,
+  bool exitSelectionMode = false,
+}) async {
+  // The selection can be empty, as unselecting all the notes doesn't exit the selection mode
+  if (notes.isEmpty) {
+    return false;
+  }
+
   if (!await authenticateIfRequired(context, notes)) {
     return false;
   }
@@ -18,7 +30,7 @@ Future<bool> toggleLockNotes(BuildContext context, WidgetRef ref, {required List
       .read(notesProvider(status: NoteStatus.available, label: currentLabelFilter).notifier)
       .toggleLock(notes);
 
-  if (context.mounted && notes.length > 1) {
+  if (exitSelectionMode && context.mounted) {
     exitNotesSelectionMode(context, ref, notesStatus: NoteStatus.available);
   }
 
