@@ -287,12 +287,13 @@ class Notes extends _$Notes {
     return true;
   }
 
-  /// Removes the empty notes.
+  /// Returns the notes of this provider that are empty.
   ///
-  /// The notes of this provider can be outdated copies of notes edited through another one, so the notes that have some
-  /// content in the database are kept.
-  Future<void> removeEmpty() async {
-    final emptyNotes = state.value?.where((note) => note.isEmpty).toList() ?? [];
+  /// They can be outdated copies of notes edited through another provider, that now have some content.
+  List<Note> getEmpty() => state.value?.where((note) => note.isEmpty).toList() ?? [];
+
+  /// Removes the [emptyNotes], except the ones that have some content in the database.
+  Future<void> removeEmpty(List<Note> emptyNotes) async {
     if (emptyNotes.isEmpty) {
       return;
     }
