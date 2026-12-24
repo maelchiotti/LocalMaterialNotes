@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../common/constants/constants.dart';
 import '../../../../common/constants/paddings.dart';
 import '../../../../common/extensions/build_context_extension.dart';
 import '../../../../common/system_utils.dart';
@@ -23,6 +22,7 @@ class RichTextEditor extends ConsumerStatefulWidget {
     required this.fleatherController,
     required this.note,
     required this.readOnly,
+    required this.focusNode,
     required this.autofocus,
     required this.onChanged,
   });
@@ -35,6 +35,9 @@ class RichTextEditor extends ConsumerStatefulWidget {
 
   /// Whether the text fields are read only.
   final bool readOnly;
+
+  /// The focus node of the text field.
+  final FocusNode focusNode;
 
   /// Whether the text field should request focus.
   final bool autofocus;
@@ -115,7 +118,7 @@ class _RichTextEditorState extends ConsumerState<RichTextEditor> {
               data: fleatherTheme,
               child: FleatherField(
                 controller: widget.fleatherController,
-                focusNode: editorFocusNode,
+                focusNode: widget.focusNode,
                 autofocus: widget.autofocus,
                 readOnly: widget.readOnly,
                 expands: true,

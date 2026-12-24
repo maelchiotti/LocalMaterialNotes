@@ -189,7 +189,7 @@ class _NoteTileState extends ConsumerState<NoteTile> {
       // Lock the editor if the note is locked or has a locked label, depending on the settings
       lockNoteNotifier.value = widget.note.requiresAuthentication;
 
-      final EditorPageExtra extra = (isNewNote: false);
+      final EditorPageExtra extra = (note: widget.note, isNewNote: false);
       context.pushNamed(NavigationRoute.editor.name, extra: extra);
     }
   }

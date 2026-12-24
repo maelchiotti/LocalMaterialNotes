@@ -1,8 +1,8 @@
-import 'package:fleather/fleather.dart';
 import 'package:flutter/material.dart';
 
 import '../../common/preferences/preference_key.dart';
 import '../../models/label/label.dart';
+import '../../models/note/note.dart';
 import 'backup_running_notifier.dart';
 import 'confirm_exit_notifier.dart';
 import 'current_note_notifier.dart';
@@ -27,8 +27,10 @@ final isLabelsSelectionModeNotifier = ValueNotifier(false);
 /// Notifier for the currently displayed note.
 final currentNoteNotifier = CurrentNoteNotifier();
 
-/// Notifier for the fleather editor controller of the currently displayed note.
-final fleatherControllerNotifier = ValueNotifier<FleatherController?>(null);
+/// The notes of all the editors that are open, from the bottom one to the top one.
+///
+/// Unlike [currentNoteNotifier], also contains the notes of the editors that are below another one.
+final openNotes = <Note>[];
 
 /// Notifier for whether the undo action can be used on the currently displayed note.
 final fleatherControllerCanUndoNotifier = ValueNotifier(false);

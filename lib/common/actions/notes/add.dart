@@ -66,6 +66,6 @@ Future<void> addNote(BuildContext context, WidgetRef ref, {required NoteType not
     return;
   }
 
-  final EditorPageExtra extra = (isNewNote: true);
+  final EditorPageExtra extra = (note: note, isNewNote: true);
   await context.pushNamed(NavigationRoute.editor.name, extra: extra);
 }
