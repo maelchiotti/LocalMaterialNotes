@@ -73,6 +73,7 @@ class _SelectionAppBarState extends ConsumerState<LabelsSelectionAppBar> {
         ),
         Padding(padding: Paddings.appBarSeparator, child: Separator.vertical(indent: 16)),
         PopupMenuButton<SelectionLabelsMenuOption>(
+          enabled: selectedLabels.isNotEmpty,
           itemBuilder: (context) {
             return [
               SelectionLabelsMenuOption.togglePin.popupMenuItem(context),
