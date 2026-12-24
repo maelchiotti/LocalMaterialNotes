@@ -65,12 +65,7 @@ class _EditorState extends ConsumerState<EditorPage> {
     appLifecycleListener.dispose();
     currentNoteNotifier.removeListener(onCurrentNoteChanged);
 
-    savePendingNote(globalRef);
-
-    // ignore: riverpod_lint/avoid_ref_inside_state_dispose
-    globalRef.read(notesProvider(status: NoteStatus.available).notifier).removeEmpty();
-    // ignore: riverpod_lint/avoid_ref_inside_state_dispose
-    globalRef.read(notesProvider(status: NoteStatus.archived).notifier).removeEmpty();
+    unawaited(saveAndRemoveEmpty());
 
     fleatherControllerNotifier.value = null;
     _fleatherController?.dispose();
@@ -82,15 +77,26 @@ class _EditorState extends ConsumerState<EditorPage> {
     editorFocusNode.requestFocus();
   }
 
+  /// Saves the pending changes, then removes the empty notes.
+  ///
+  /// The save must be finished before looking for the empty notes: until then, a new note can still be empty in the
+  /// database. Uses the global reference, as the one of this page cannot be used once it is disposed.
+  Future<void> saveAndRemoveEmpty() async {
+    await savePendingNote(globalRef);
+
+    await globalRef.read(notesProvider(status: NoteStatus.available).notifier).removeEmpty();
+    await globalRef.read(notesProvider(status: NoteStatus.archived).notifier).removeEmpty();
+  }
+
   /// If a save is waiting to happen, performs it immediately.
-  void savePendingNote([WidgetRef? widgetRef]) {
+  Future<void> savePendingNote([WidgetRef? widgetRef]) async {
     final note = pendingNote;
     if (note == null) {
       return;
     }
 
     saveDebounce?.cancel();
-    save(note, widgetRef);
+    await save(note, widgetRef);
   }
 
   /// Saves the pending changes when an action is about to move the note to another status and close the editor.
@@ -98,7 +104,7 @@ class _EditorState extends ConsumerState<EditorPage> {
   /// The save must start before the status changes: a note that is already in the bin cannot be edited.
   void onCurrentNoteChanged() {
     if (currentNoteNotifier.value == null) {
-      savePendingNote();
+      unawaited(savePendingNote());
     }
   }
 
@@ -109,10 +115,10 @@ class _EditorState extends ConsumerState<EditorPage> {
     saveDebounce = Timer(const Duration(milliseconds: 1000), () => save(note));
   }
 
-  void save(Note note, [WidgetRef? widgetRef]) {
-    editNote(widgetRef ?? ref, note);
-
+  Future<void> save(Note note, [WidgetRef? widgetRef]) async {
     pendingNote = null;
+
+    await editNote(widgetRef ?? ref, note);
   }
 
   FleatherController getFleatherController(RichTextNote note) {

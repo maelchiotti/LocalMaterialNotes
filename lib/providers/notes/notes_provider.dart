@@ -288,6 +288,9 @@ class Notes extends _$Notes {
   }
 
   /// Removes the empty notes.
+  ///
+  /// The notes of this provider can be outdated copies of notes edited through another one, so the notes that have some
+  /// content in the database are kept.
   Future<void> removeEmpty() async {
     final emptyNotes = state.value?.where((note) => note.isEmpty).toList() ?? [];
     if (emptyNotes.isEmpty) {
@@ -297,14 +300,17 @@ class Notes extends _$Notes {
     // Read the labels before deleting the notes, as they are loaded lazily from the database
     final labels = emptyNotes.expand((note) => note.labels).toList();
 
+    final List<Note> deletedNotes;
     try {
-      await _notesService.deleteAll(emptyNotes);
+      deletedNotes = await _notesService.deleteAllEmpty(emptyNotes);
     } catch (exception, stackTrace) {
       logger.e(exception.toString(), exception, stackTrace);
+
+      return;
     }
 
     var notes = state.value ?? [];
-    notes = notes..removeWhere((note) => emptyNotes.contains(note));
+    notes = notes..removeWhere((note) => deletedNotes.contains(note));
 
     state = AsyncData([...notes]);
     _updateUnlabeledProvider();

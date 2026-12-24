@@ -309,17 +309,36 @@ class NotesService {
 
   /// Deletes the [notes] from the database.
   Future<void> deleteAll(List<Note> notes) async {
+    await _database.writeTxn(() => _deleteAllInTransaction(notes));
+  }
+
+  /// Deletes the [notes] that are empty in the database, and returns the ones that are not in it anymore.
+  ///
+  /// The [notes] can be outdated copies of notes that now have some content, so only the database is trusted. It is read
+  /// in the same transaction as the deletion, so that no save can happen in between.
+  Future<List<Note>> deleteAllEmpty(List<Note> notes) async {
+    return await _database.writeTxn(() async {
+      final savedNotes = await getAllByIds(notes.map((note) => note.isarId).toList());
+      final notesToKeep = savedNotes.where((note) => !note.isEmpty).toSet();
+      final notesToDelete = notes.where((note) => !notesToKeep.contains(note)).toList();
+
+      await _deleteAllInTransaction(notesToDelete);
+
+      return notesToDelete;
+    });
+  }
+
+  /// Deletes the [notes] from their collections. Must be called inside a write transaction, since Isar cannot nest them.
+  Future<void> _deleteAllInTransaction(List<Note> notes) async {
     final plainTextNotesIds = notes.whereType<PlainTextNote>().map((note) => note.isarId).toList();
     final markdownNotesIds = notes.whereType<MarkdownNote>().map((note) => note.isarId).toList();
     final richTextNotesIds = notes.whereType<RichTextNote>().map((note) => note.isarId).toList();
     final checklistNotesIds = notes.whereType<ChecklistNote>().map((note) => note.isarId).toList();
 
-    await _database.writeTxn(() async {
-      await _plainTextNotes.deleteAll(plainTextNotesIds);
-      await _markdownNotes.deleteAll(markdownNotesIds);
-      await _richTextNotes.deleteAll(richTextNotesIds);
-      await _checklistNotes.deleteAll(checklistNotesIds);
-    });
+    await _plainTextNotes.deleteAll(plainTextNotesIds);
+    await _markdownNotes.deleteAll(markdownNotesIds);
+    await _richTextNotes.deleteAll(richTextNotesIds);
+    await _checklistNotes.deleteAll(checklistNotesIds);
   }
 
   /// Deletes all the deleted notes from the database.
