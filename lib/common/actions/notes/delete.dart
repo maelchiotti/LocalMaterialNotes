@@ -61,6 +61,11 @@ Future<bool> deleteNote(
 ///
 /// Returns `true` if the [notes] were deleted, `false` otherwise.
 Future<bool> deleteNotes(BuildContext context, WidgetRef ref, {required List<Note> notes, bool cancel = true}) async {
+  // The selection can be empty, as unselecting all the notes doesn't exit the selection mode
+  if (notes.isEmpty) {
+    return false;
+  }
+
   if (!await askForConfirmation(
     context,
     context.l.dialog_delete,
@@ -70,21 +75,22 @@ Future<bool> deleteNotes(BuildContext context, WidgetRef ref, {required List<Not
     return false;
   }
 
-  final wereArchived = notes.first.archived;
+  // Deleting the notes changes their status
+  final notesStatus = notes.first.status;
 
   final succeeded = await ref
-      .read(notesProvider(status: notes.first.status, label: currentLabelFilter).notifier)
+      .read(notesProvider(status: notesStatus, label: currentLabelFilter).notifier)
       .setDeleted(notes, true);
 
   if (context.mounted) {
-    exitNotesSelectionMode(context, ref, notesStatus: notes.first.status);
+    exitNotesSelectionMode(context, ref, notesStatus: notesStatus);
   }
 
   if (succeeded && cancel && context.mounted) {
     SnackBarUtils().show(
       context,
       text: context.l.snack_bar_deleted(notes.length),
-      onCancel: (globalRef) async => wereArchived
+      onCancel: (globalRef) async => notesStatus == NoteStatus.archived
           ? await _restoreArchivedNotes(globalRef, notes)
           : await restoreNotes(rootNavigatorKey.currentContext!, globalRef, notes: notes, cancel: false),
     );
@@ -95,13 +101,13 @@ Future<bool> deleteNotes(BuildContext context, WidgetRef ref, {required List<Not
 
 /// Moves the deleted [notes] back to the archives, to cancel their deletion.
 ///
-/// The notes are deleted, so they are first restored from the bin, then archived again, without confirmation.
+/// Doesn't ask for a confirmation. Exits the selection mode, as reloading the notes unselects them.
 Future<bool> _restoreArchivedNotes(WidgetRef ref, List<Note> notes) async {
-  if (!await ref.read(notesProvider(status: NoteStatus.deleted).notifier).setDeleted(notes, false)) {
-    return false;
-  }
+  final succeeded = await ref.read(notesProvider(status: NoteStatus.deleted).notifier).setArchived(notes, true);
 
-  return ref.read(notesProvider(status: NoteStatus.available).notifier).setArchived(notes, true);
+  isNotesSelectionModeNotifier.value = false;
+
+  return succeeded;
 }
 
 /// Permanently deletes the [note].
