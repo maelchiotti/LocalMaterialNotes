@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
+import 'package:isar_community/isar.dart';
 import 'package:substring_highlight/substring_highlight.dart';
 
 import '../../../models/note/note.dart';
@@ -199,20 +200,15 @@ class _NoteTileState extends ConsumerState<NoteTile> {
     toggleSelectNote(ref, note: widget.note);
   }
 
-  /// Returns the content preview to show in the search view for the [search].
+  /// Returns the content preview to show in the search view for the [words] searched.
   ///
-  /// If the first match of the [search] is too far for the preview, the preview starts a few characters before it,
-  /// so that the match is visible and highlighted.
-  String searchPreview(String search) {
+  /// If the first match of the [words] is too far for the preview or its [maximumLines], the preview starts a few
+  /// characters before it, so that the match is visible and highlighted.
+  String searchPreview(List<String> words, int maximumLines) {
     final preview = widget.note.contentPreview;
     final lowerPreview = preview.toLowerCase();
 
-    final indexes = search
-        .toLowerCase()
-        .split(' ')
-        .where((word) => word.isNotEmpty)
-        .map((word) => lowerPreview.indexOf(word))
-        .where((index) => index >= 0);
+    final indexes = words.map((word) => lowerPreview.indexOf(word)).where((index) => index >= 0);
 
     if (indexes.isEmpty) {
       return preview;
@@ -220,12 +216,19 @@ class _NoteTileState extends ConsumerState<NoteTile> {
 
     final firstMatch = indexes.reduce(min);
 
-    if (firstMatch < _searchPreviewMaximumOffset) {
+    final linesBeforeMatch = '\n'.allMatches(preview.substring(0, firstMatch)).length;
+
+    if (firstMatch < _searchPreviewMaximumOffset && linesBeforeMatch < maximumLines) {
       return preview;
     }
 
     final lineStart = preview.lastIndexOf('\n', firstMatch) + 1;
-    final start = max(lineStart, firstMatch - _searchPreviewContext);
+    var start = max(lineStart, firstMatch - _searchPreviewContext);
+
+    // Don't cut an emoji in half: skip the second half of a surrogate pair
+    if (preview.codeUnitAt(start) & 0xFC00 == 0xDC00) {
+      start++;
+    }
 
     return '…${preview.substring(start)}';
   }
@@ -247,6 +250,9 @@ class _NoteTileState extends ConsumerState<NoteTile> {
     final biggerTitles = PreferenceKey.biggerTitles.preferenceOrDefault;
 
     final layout = ref.watch(preferencesProvider.select((preferences) => preferences.layout));
+
+    // The words searched, split like the search does
+    final searchWords = widget.search == null ? const <String>[] : Isar.splitWords(widget.search!.toLowerCase());
 
     // Never show the content of a note that is locked or has a locked label (checked first to skip decoding its preview)
     final requiresAuthentication = widget.note.requiresAuthentication;
@@ -299,7 +305,7 @@ class _NoteTileState extends ConsumerState<NoteTile> {
                             widget.search != null
                                 ? SubstringHighlight(
                                     text: widget.note.title,
-                                    terms: widget.search?.split(' '),
+                                    terms: searchWords,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     textStyle: titleStyle,
@@ -317,8 +323,8 @@ class _NoteTileState extends ConsumerState<NoteTile> {
                           if (showContent)
                             widget.search != null
                                 ? SubstringHighlight(
-                                    text: searchPreview(widget.search!),
-                                    terms: widget.search?.split(' '),
+                                    text: searchPreview(searchWords, maximumContentPreviewLines),
+                                    terms: searchWords,
                                     maxLines: maximumContentPreviewLines,
                                     overflow: TextOverflow.ellipsis,
                                     textStyle: contentStyle,
