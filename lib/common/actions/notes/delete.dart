@@ -148,6 +148,11 @@ Future<bool> permanentlyDeleteNote(BuildContext context, WidgetRef ref, {require
 ///
 /// Returns `true` if the [notes] were permanently deleted, `false` otherwise.
 Future<bool> permanentlyDeleteNotes(BuildContext context, WidgetRef ref, {required List<Note> notes}) async {
+  // The selection can be empty, as unselecting all the notes doesn't exit the selection mode
+  if (notes.isEmpty) {
+    return false;
+  }
+
   if (!await askForConfirmation(
     context,
     context.l.dialog_permanently_delete,

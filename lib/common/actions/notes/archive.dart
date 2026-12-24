@@ -68,6 +68,11 @@ Future<bool> archiveNotes(
   bool cancel = true,
   Map<Note, DateTime?>? archivedTimes,
 }) async {
+  // The selection can be empty, as unselecting all the notes doesn't exit the selection mode
+  if (notes.isEmpty) {
+    return false;
+  }
+
   if (!await askForConfirmation(
     context,
     context.l.dialog_archive,
