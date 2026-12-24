@@ -111,6 +111,8 @@ Future<bool> _restoreArchivedNotes(WidgetRef ref, List<Note> notes, Map<Note, Da
 
   isNotesSelectionModeNotifier.value = false;
 
+  canPopNotifier.update();
+
   return succeeded;
 }
 
@@ -185,6 +187,8 @@ Future<bool> emptyBin(BuildContext context, WidgetRef ref) async {
   }
 
   isNotesSelectionModeNotifier.value = false;
+
+  canPopNotifier.update();
 
   final succeeded = await ref.read(notesProvider(status: NoteStatus.deleted).notifier).emptyBin();
 
