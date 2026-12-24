@@ -224,6 +224,16 @@ class NotesService {
     await _database.writeTxn(() => _putAllInTransaction(notes));
   }
 
+  /// Applies the [change] to each of the [notes], then puts them in the database.
+  ///
+  /// The [change] is applied inside the transaction, so that a write that is already waiting doesn't save it.
+  Future<void> update(List<Note> notes, void Function(Note note) change) async {
+    await _database.writeTxn(() async {
+      notes.forEach(change);
+      await _putAllInTransaction(notes);
+    });
+  }
+
   /// Puts the [notes] in their collections. Must be called inside a write transaction, since Isar cannot nest them.
   Future<void> _putAllInTransaction(List<Note> notes) async {
     await _plainTextNotes.putAll(notes.whereType<PlainTextNote>().toList());

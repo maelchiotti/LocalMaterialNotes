@@ -49,6 +49,10 @@ Future<bool> deleteNote(
     note,
   ], true);
 
+  if (!succeeded) {
+    SnackBarUtils().showChangeNotSaved();
+  }
+
   if (succeeded && cancel && context.mounted) {
     SnackBarUtils().show(
       context,
@@ -97,6 +101,10 @@ Future<bool> deleteNotes(BuildContext context, WidgetRef ref, {required List<Not
     exitNotesSelectionMode(context, ref, notesStatus: notesStatus);
   }
 
+  if (!succeeded) {
+    SnackBarUtils().showChangeNotSaved();
+  }
+
   if (succeeded && cancel && context.mounted) {
     SnackBarUtils().show(
       context,
@@ -114,9 +122,15 @@ Future<bool> deleteNotes(BuildContext context, WidgetRef ref, {required List<Not
 ///
 /// Doesn't ask for a confirmation.
 Future<bool> _restoreArchivedNotes(WidgetRef ref, List<Note> notes, Map<Note, DateTime?> archivedTimes) async {
-  return await ref
+  final succeeded = await ref
       .read(notesProvider(status: NoteStatus.deleted).notifier)
       .setArchived(notes, true, archivedTimes: archivedTimes);
+
+  if (!succeeded) {
+    SnackBarUtils().showChangeNotSaved();
+  }
+
+  return succeeded;
 }
 
 /// Permanently deletes the [note].

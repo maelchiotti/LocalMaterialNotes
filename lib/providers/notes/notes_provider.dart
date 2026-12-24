@@ -4,9 +4,7 @@ import 'package:collection/collection.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../common/constants/constants.dart';
-import '../../common/extensions/build_context_extension.dart';
 import '../../common/extensions/list_extension.dart';
-import '../../common/ui/snack_bar_utils.dart';
 import '../../models/label/label.dart';
 import '../../models/note/note.dart';
 import '../../models/note/note_status.dart';
@@ -330,45 +328,41 @@ class Notes extends _$Notes {
     ]);
   }
 
-  /// Applies the [change] to each of the [notes], then saves them to the database.
+  /// Applies the [change] to each of the [notes] and saves them to the database.
   ///
-  /// If they cannot be saved, reverts the [change] and tells the user that it failed.
+  /// If they cannot be saved, reverts the [change].
   ///
   /// Returns `true` if the [notes] were saved, `false` otherwise.
   Future<bool> _change(List<Note> notes, void Function(Note note) change) async {
-    final previousStates = [
-      for (final note in notes)
-        (
-          note: note,
-          pinned: note.pinned,
-          locked: note.locked,
-          archived: note.archived,
-          archivedTime: note.archivedTime,
-          deleted: note.deleted,
-          deletedTime: note.deletedTime,
-        ),
-    ];
-
-    notes.forEach(change);
+    final revertChanges = <void Function()>[];
 
     try {
-      await _notesService.putAll(notes);
+      await _notesService.update(notes, (note) {
+        final Note(:pinned, :locked, :archived, :archivedTime, :deleted, :deletedTime) = note;
+        revertChanges.add(() {
+          note
+            ..pinned = pinned
+            ..locked = locked
+            ..archived = archived
+            ..archivedTime = archivedTime
+            ..deleted = deleted
+            ..deletedTime = deletedTime;
+        });
+
+        change(note);
+      });
     } catch (exception, stackTrace) {
       logger.e(exception.toString(), exception, stackTrace);
 
-      for (final previous in previousStates) {
-        previous.note
-          ..pinned = previous.pinned
-          ..locked = previous.locked
-          ..archived = previous.archived
-          ..archivedTime = previous.archivedTime
-          ..deleted = previous.deleted
-          ..deletedTime = previous.deletedTime;
+      for (final revertChange in revertChanges) {
+        revertChange();
       }
 
-      final context = rootNavigatorKey.currentContext;
-      if (context != null && context.mounted) {
-        SnackBarUtils().show(context, text: context.l.snack_bar_change_not_saved);
+      // The list can have been refreshed with the change while it was being saved
+      final currentNotes = state.value;
+      if (currentNotes != null) {
+        final missingNotes = notes.where((note) => _shouldShow(note) && !currentNotes.contains(note));
+        state = AsyncData([...currentNotes, ...missingNotes].sorted());
       }
 
       return false;

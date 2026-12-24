@@ -44,6 +44,10 @@ Future<bool> restoreNote(
 
   final succeeded = await ref.read(notesProvider(status: NoteStatus.deleted).notifier).setDeleted([note], false);
 
+  if (!succeeded) {
+    SnackBarUtils().showChangeNotSaved();
+  }
+
   if (succeeded && cancel && context.mounted) {
     SnackBarUtils().show(
       context,
@@ -83,6 +87,10 @@ Future<bool> restoreNotes(BuildContext context, WidgetRef ref, {required List<No
   // The cancellation of an action does not concern the notes that are currently selected
   if (cancel && context.mounted) {
     exitNotesSelectionMode(context, ref, notesStatus: NoteStatus.deleted);
+  }
+
+  if (!succeeded) {
+    SnackBarUtils().showChangeNotSaved();
   }
 
   if (succeeded && cancel && context.mounted) {

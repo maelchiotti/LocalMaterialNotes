@@ -5,6 +5,7 @@ import '../../../models/note/note.dart';
 import '../../../models/note/note_status.dart';
 import '../../../providers/notes/notes_provider.dart';
 import '../../../providers/notifiers/notifiers.dart';
+import '../../ui/snack_bar_utils.dart';
 import 'select.dart';
 
 /// Toggles whether the [notes] are pinned.
@@ -24,6 +25,10 @@ Future<bool> togglePinNotes(
   final toggled = await ref
       .read(notesProvider(status: NoteStatus.available, label: currentLabelFilter).notifier)
       .togglePin(notes);
+
+  if (!toggled) {
+    SnackBarUtils().showChangeNotSaved();
+  }
 
   if (exitSelectionMode && context.mounted) {
     exitNotesSelectionMode(context, ref, notesStatus: NoteStatus.available);
