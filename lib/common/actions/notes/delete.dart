@@ -40,6 +40,7 @@ Future<bool> deleteNote(
   currentNoteNotifier.value = null;
 
   final wasArchived = note.archived;
+  final archivedTimes = {note: note.archivedTime};
 
   final succeeded = await ref.read(notesProvider(status: note.status, label: currentLabelFilter).notifier).setDeleted([
     note,
@@ -50,7 +51,13 @@ Future<bool> deleteNote(
       context,
       text: context.l.snack_bar_deleted(1),
       onCancel: (globalRef) async => wasArchived
-          ? await archiveNote(rootNavigatorKey.currentContext!, globalRef, note: note, cancel: false)
+          ? await archiveNote(
+              rootNavigatorKey.currentContext!,
+              globalRef,
+              note: note,
+              cancel: false,
+              archivedTimes: archivedTimes,
+            )
           : await restoreNote(rootNavigatorKey.currentContext!, globalRef, note: note, cancel: false),
     );
   }
@@ -72,6 +79,7 @@ Future<bool> deleteNotes(BuildContext context, WidgetRef ref, {required List<Not
   }
 
   final wereArchived = notes.first.archived;
+  final archivedTimes = {for (final note in notes) note: note.archivedTime};
 
   final succeeded = await ref
       .read(notesProvider(status: notes.first.status, label: currentLabelFilter).notifier)
@@ -86,7 +94,13 @@ Future<bool> deleteNotes(BuildContext context, WidgetRef ref, {required List<Not
       context,
       text: context.l.snack_bar_deleted(notes.length),
       onCancel: (globalRef) async => wereArchived
-          ? await archiveNotes(rootNavigatorKey.currentContext!, globalRef, notes: notes, cancel: false)
+          ? await archiveNotes(
+              rootNavigatorKey.currentContext!,
+              globalRef,
+              notes: notes,
+              cancel: false,
+              archivedTimes: archivedTimes,
+            )
           : await restoreNotes(rootNavigatorKey.currentContext!, globalRef, notes: notes, cancel: false),
     );
   }
