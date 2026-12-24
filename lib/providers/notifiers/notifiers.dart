@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../common/preferences/preference_key.dart';
 import '../../models/label/label.dart';
+import 'backup_running_notifier.dart';
 import 'confirm_exit_notifier.dart';
 import 'current_note_notifier.dart';
 import 'lock_notifier.dart';
@@ -37,6 +38,9 @@ final fleatherControllerCanRedoNotifier = ValueNotifier(false);
 
 /// Notifier for whether the editor is in edit mode.
 final isEditModeNotifier = ValueNotifier(!PreferenceKey.openEditorReadingMode.preferenceOrDefault);
+
+/// Notifier for whether an import or an export of the backups is running, whether it is manual or automatic.
+final backupRunningNotifier = BackupRunningNotifier();
 
 /// Notifier for whether the labels filters are shown.
 final labelsFiltersNotifier = ValueNotifier(false);

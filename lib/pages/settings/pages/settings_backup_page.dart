@@ -20,6 +20,7 @@ import '../../../providers/labels/labels/labels_provider.dart';
 import '../../../providers/labels/labels_list/labels_list_provider.dart';
 import '../../../providers/labels/labels_navigation/labels_navigation_provider.dart';
 import '../../../providers/notes/notes_provider.dart';
+import '../../../providers/notifiers/notifiers.dart';
 import '../../../providers/preferences/preferences_provider.dart';
 import '../../../services/backup/auto_backup_service.dart';
 import '../../../services/backup/backup_service.dart';
@@ -230,95 +231,117 @@ class _SettingsBackupPageState extends ConsumerState<SettingsBackupPage> {
 
     return Scaffold(
       appBar: TopNavigation(appbar: BasicAppBar(title: context.l.navigation_settings_backup)),
-      body: SingleChildScrollView(
-        child: Padding(
-          padding: Paddings.bottomSystemUi,
-          child: Column(
-            children: [
-              SettingSection(
-                title: SettingSectionTitle(context.l.settings_backup_import),
-                tiles: [
-                  SettingActionTile(
-                    icon: SettingTileIcon(Icons.file_upload),
-                    title: Text(context.l.settings_import),
-                    description: Text(context.l.settings_import_description),
-                    onTap: import,
-                  ),
-                ],
-              ),
-              SettingSection(
-                title: SettingSectionTitle(context.l.settings_backup_manual_export),
-                tiles: [
-                  SettingActionTile(
-                    icon: SettingTileIcon(SimpleIcons.json),
-                    title: Text(context.l.settings_export_json),
-                    description: Text(context.l.settings_export_json_description),
-                    onTap: exportAsJson,
-                  ),
-                  SettingActionTile(
-                    icon: SettingTileIcon(SimpleIcons.markdown),
-                    title: Text(context.l.settings_export_markdown),
-                    description: Text(context.l.settings_export_markdown_description),
-                    onTap: () => exportAsZip(NoteFormat.markdown),
-                  ),
-                  SettingActionTile(
-                    icon: SettingTileIcon(NoteFormat.text.icon),
-                    title: Text(context.l.settings_export_text),
-                    description: Text(context.l.settings_export_text_description),
-                    onTap: () => exportAsZip(NoteFormat.text),
-                  ),
-                ],
-              ),
-              SettingSection(
-                title: SettingSectionTitle(context.l.settings_backup_auto_export),
-                tiles: [
-                  SettingSwitchTile(
-                    icon: SettingTileIcon(Icons.settings_backup_restore),
-                    title: Text(context.l.settings_auto_export),
-                    description: Text(context.l.settings_auto_export_description),
-                    toggled: enableAutoExport,
-                    onChanged: toggleEnableAutoExport,
-                  ),
-                  SettingSwitchTile(
-                    enabled: enableAutoExport,
-                    icon: SettingTileIcon(Icons.enhanced_encryption),
-                    title: Text(context.l.settings_auto_export_encryption),
-                    description: Text(context.l.settings_auto_export_encryption_description),
-                    toggled: autoExportEncryption,
-                    onChanged: toggleAutoExportEncryption,
-                  ),
-                  SettingCustomSliderTile(
-                    enabled: enableAutoExport,
-                    icon: SettingTileIcon(Symbols.calendar_clock),
-                    title: Text(context.l.settings_auto_export_frequency),
-                    value: SettingTileValue(
-                      context.l.settings_auto_export_frequency_value(autoExportFrequency.toString()),
-                      enabled: enableAutoExport,
-                    ),
-                    description: Text(context.l.settings_auto_export_frequency_description),
-                    dialogTitle: context.l.settings_auto_export_frequency,
-                    label: (frequency) => context.l.settings_auto_export_frequency_value(frequency.toInt().toString()),
-                    values: automaticExportFrequenciesValues,
-                    initialValue: autoExportFrequency.toDouble(),
-                    onSubmitted: submittedAutoExportFrequency,
-                  ),
-                  SettingActionTile(
-                    enabled: enableAutoExport,
-                    icon: SettingTileIcon(Icons.folder),
-                    title: Text(context.l.settings_auto_export_directory),
-                    value: SettingTileValue(autoExportDirectory, enabled: enableAutoExport),
-                    description: Text(context.l.settings_auto_export_directory_description),
-                    trailing: IconButton(
-                      icon: const Icon(Symbols.reset_settings),
-                      tooltip: context.l.tooltip_reset,
-                      onPressed: enableAutoExport ? resetAutoExportDirectory : null,
-                    ),
-                    onTap: setAutoExportDirectory,
-                  ),
-                ],
+      body: ValueListenableBuilder(
+        valueListenable: backupRunningNotifier,
+        builder: (context, isBackupRunning, child) => Column(
+          children: [
+            if (isBackupRunning) ...[
+              const LinearProgressIndicator(),
+              Padding(
+                padding: Paddings.page,
+                child: Text(context.l.settings_backup_running, textAlign: TextAlign.center),
               ),
             ],
-          ),
+            Expanded(
+              child: SingleChildScrollView(
+                child: Padding(
+                  padding: Paddings.bottomSystemUi,
+                  child: Column(
+                    children: [
+                      SettingSection(
+                        title: SettingSectionTitle(context.l.settings_backup_import),
+                        tiles: [
+                          SettingActionTile(
+                            enabled: !isBackupRunning,
+                            icon: SettingTileIcon(Icons.file_upload),
+                            title: Text(context.l.settings_import),
+                            description: Text(context.l.settings_import_description),
+                            onTap: () => backupRunningNotifier.run(import),
+                          ),
+                        ],
+                      ),
+                      SettingSection(
+                        title: SettingSectionTitle(context.l.settings_backup_manual_export),
+                        tiles: [
+                          SettingActionTile(
+                            enabled: !isBackupRunning,
+                            icon: SettingTileIcon(SimpleIcons.json),
+                            title: Text(context.l.settings_export_json),
+                            description: Text(context.l.settings_export_json_description),
+                            onTap: () => backupRunningNotifier.run(exportAsJson),
+                          ),
+                          SettingActionTile(
+                            enabled: !isBackupRunning,
+                            icon: SettingTileIcon(SimpleIcons.markdown),
+                            title: Text(context.l.settings_export_markdown),
+                            description: Text(context.l.settings_export_markdown_description),
+                            onTap: () => backupRunningNotifier.run(() => exportAsZip(NoteFormat.markdown)),
+                          ),
+                          SettingActionTile(
+                            enabled: !isBackupRunning,
+                            icon: SettingTileIcon(NoteFormat.text.icon),
+                            title: Text(context.l.settings_export_text),
+                            description: Text(context.l.settings_export_text_description),
+                            onTap: () => backupRunningNotifier.run(() => exportAsZip(NoteFormat.text)),
+                          ),
+                        ],
+                      ),
+                      SettingSection(
+                        title: SettingSectionTitle(context.l.settings_backup_auto_export),
+                        tiles: [
+                          SettingSwitchTile(
+                            enabled: !isBackupRunning,
+                            icon: SettingTileIcon(Icons.settings_backup_restore),
+                            title: Text(context.l.settings_auto_export),
+                            description: Text(context.l.settings_auto_export_description),
+                            toggled: enableAutoExport,
+                            onChanged: toggleEnableAutoExport,
+                          ),
+                          SettingSwitchTile(
+                            enabled: enableAutoExport,
+                            icon: SettingTileIcon(Icons.enhanced_encryption),
+                            title: Text(context.l.settings_auto_export_encryption),
+                            description: Text(context.l.settings_auto_export_encryption_description),
+                            toggled: autoExportEncryption,
+                            onChanged: toggleAutoExportEncryption,
+                          ),
+                          SettingCustomSliderTile(
+                            enabled: enableAutoExport,
+                            icon: SettingTileIcon(Symbols.calendar_clock),
+                            title: Text(context.l.settings_auto_export_frequency),
+                            value: SettingTileValue(
+                              context.l.settings_auto_export_frequency_value(autoExportFrequency.toString()),
+                              enabled: enableAutoExport,
+                            ),
+                            description: Text(context.l.settings_auto_export_frequency_description),
+                            dialogTitle: context.l.settings_auto_export_frequency,
+                            label: (frequency) =>
+                                context.l.settings_auto_export_frequency_value(frequency.toInt().toString()),
+                            values: automaticExportFrequenciesValues,
+                            initialValue: autoExportFrequency.toDouble(),
+                            onSubmitted: submittedAutoExportFrequency,
+                          ),
+                          SettingActionTile(
+                            enabled: enableAutoExport,
+                            icon: SettingTileIcon(Icons.folder),
+                            title: Text(context.l.settings_auto_export_directory),
+                            value: SettingTileValue(autoExportDirectory, enabled: enableAutoExport),
+                            description: Text(context.l.settings_auto_export_directory_description),
+                            trailing: IconButton(
+                              icon: const Icon(Symbols.reset_settings),
+                              tooltip: context.l.tooltip_reset,
+                              onPressed: enableAutoExport ? resetAutoExportDirectory : null,
+                            ),
+                            onTap: setAutoExportDirectory,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
