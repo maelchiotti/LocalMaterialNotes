@@ -118,8 +118,9 @@ class _EditorState extends ConsumerState<EditorPage> {
       return;
     }
 
-    await availableNotifier.removeEmpty(emptyAvailableNotes);
-    await archivedNotifier.removeEmpty(emptyArchivedNotes);
+    // Check again just before each removal, as one of the notes can have been reopened in the meantime
+    await availableNotifier.removeEmpty(emptyAvailableNotes..removeWhere(openNotes.contains));
+    await archivedNotifier.removeEmpty(emptyArchivedNotes..removeWhere(openNotes.contains));
   }
 
   /// If a save is waiting to happen, performs it immediately.
