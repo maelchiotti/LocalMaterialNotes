@@ -234,6 +234,25 @@ class NotesService {
     });
   }
 
+  /// Applies the [change] to the current version in the database of each of the [notes], then puts them back.
+  ///
+  /// The [notes] themselves are neither changed nor saved, as their content can be outdated. Those that are not in the
+  /// database anymore are ignored. If one of them is the [openNote], this instance is changed and saved instead, as the
+  /// editor holds its latest content and will save it again.
+  ///
+  /// Returns the notes that were changed.
+  Future<List<Note>> updateCurrent(Iterable<Note> notes, void Function(Note note) change, {Note? openNote}) async {
+    final ids = notes.map((note) => note.isarId).toList();
+
+    return await _database.writeTxn(() async {
+      final currentNotes = [for (final note in await getAllByIds(ids)) note == openNote ? openNote! : note];
+      currentNotes.forEach(change);
+      await _putAllInTransaction(currentNotes);
+
+      return currentNotes;
+    });
+  }
+
   /// Puts the [notes] in their collections. Must be called inside a write transaction, since Isar cannot nest them.
   Future<void> _putAllInTransaction(List<Note> notes) async {
     await _plainTextNotes.putAll(notes.whereType<PlainTextNote>().toList());
