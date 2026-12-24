@@ -9,6 +9,11 @@ import 'select.dart';
 
 /// Toggles whether the [labels] are locked.
 Future<bool> toggleLockLabels(BuildContext context, WidgetRef ref, {required List<Label> labels}) async {
+  // The selection can be empty, as unselecting all the labels doesn't exit the selection mode
+  if (labels.isEmpty) {
+    return false;
+  }
+
   // If required, ask for authentication
   final requiresAuthentication = labels.any((label) => label.requiresAuthentication);
   if (requiresAuthentication) {
