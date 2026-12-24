@@ -48,6 +48,10 @@ Future<bool> unarchiveNote(
       .read(notesProvider(status: NoteStatus.archived, label: currentLabelFilter).notifier)
       .setArchived([note], false);
 
+  if (!succeeded) {
+    SnackBarUtils().showChangeNotSaved();
+  }
+
   if (succeeded && cancel && context.mounted) {
     SnackBarUtils().show(
       context,
@@ -98,8 +102,13 @@ Future<bool> unarchiveNotes(
       .read(notesProvider(status: NoteStatus.archived, label: currentLabelFilter).notifier)
       .setArchived(notes, false);
 
-  if (context.mounted) {
+  // The cancellation of an action does not concern the notes that are currently selected
+  if (cancel && context.mounted) {
     exitNotesSelectionMode(context, ref, notesStatus: NoteStatus.archived);
+  }
+
+  if (!succeeded) {
+    SnackBarUtils().showChangeNotSaved();
   }
 
   if (succeeded && cancel && context.mounted) {

@@ -5,6 +5,7 @@ import '../../../models/note/note.dart';
 import '../../../models/note/note_status.dart';
 import '../../../providers/notes/notes_provider.dart';
 import '../../../providers/notifiers/notifiers.dart';
+import '../../ui/snack_bar_utils.dart';
 import '../authentication.dart';
 import 'select.dart';
 
@@ -29,6 +30,10 @@ Future<bool> toggleLockNotes(
   final toggled = await ref
       .read(notesProvider(status: NoteStatus.available, label: currentLabelFilter).notifier)
       .toggleLock(notes);
+
+  if (!toggled) {
+    SnackBarUtils().showChangeNotSaved();
+  }
 
   if (exitSelectionMode && context.mounted) {
     exitNotesSelectionMode(context, ref, notesStatus: NoteStatus.available);

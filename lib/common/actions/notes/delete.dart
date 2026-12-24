@@ -49,6 +49,10 @@ Future<bool> deleteNote(
     note,
   ], true);
 
+  if (!succeeded) {
+    SnackBarUtils().showChangeNotSaved();
+  }
+
   if (succeeded && cancel && context.mounted) {
     SnackBarUtils().show(
       context,
@@ -92,8 +96,13 @@ Future<bool> deleteNotes(BuildContext context, WidgetRef ref, {required List<Not
       .read(notesProvider(status: notesStatus, label: currentLabelFilter).notifier)
       .setDeleted(notes, true);
 
-  if (context.mounted) {
+  // The cancellation of an action does not concern the notes that are currently selected
+  if (cancel && context.mounted) {
     exitNotesSelectionMode(context, ref, notesStatus: notesStatus);
+  }
+
+  if (!succeeded) {
+    SnackBarUtils().showChangeNotSaved();
   }
 
   if (succeeded && cancel && context.mounted) {
@@ -111,15 +120,15 @@ Future<bool> deleteNotes(BuildContext context, WidgetRef ref, {required List<Not
 
 /// Moves the deleted [notes] back to the archives with their previous [archivedTimes], to cancel their deletion.
 ///
-/// Doesn't ask for a confirmation. Exits the selection mode, as reloading the notes unselects them.
+/// Doesn't ask for a confirmation.
 Future<bool> _restoreArchivedNotes(WidgetRef ref, List<Note> notes, Map<Note, DateTime?> archivedTimes) async {
   final succeeded = await ref
       .read(notesProvider(status: NoteStatus.deleted).notifier)
       .setArchived(notes, true, archivedTimes: archivedTimes);
 
-  isNotesSelectionModeNotifier.value = false;
-
-  canPopNotifier.update();
+  if (!succeeded) {
+    SnackBarUtils().showChangeNotSaved();
+  }
 
   return succeeded;
 }

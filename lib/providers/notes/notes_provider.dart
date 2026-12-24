@@ -147,15 +147,10 @@ class Notes extends _$Notes {
   Future<bool> togglePin(List<Note> notesToToggle) async {
     _checkStatus([NoteStatus.available, NoteStatus.archived]);
 
-    for (final note in notesToToggle) {
+    final saved = await _change(notesToToggle, (note) {
       note.pinned = !note.pinned;
-    }
-
-    try {
-      await _notesService.putAll(notesToToggle);
-    } catch (exception, stackTrace) {
-      logger.e(exception.toString(), exception, stackTrace);
-
+    });
+    if (!saved) {
       return false;
     }
 
@@ -177,15 +172,10 @@ class Notes extends _$Notes {
     // Ignore empty notes (in a copy, to leave the list of the caller unchanged)
     notesToToggle = notesToToggle.where((note) => !note.isEmpty).toList();
 
-    for (final note in notesToToggle) {
+    final saved = await _change(notesToToggle, (note) {
       note.locked = !note.locked;
-    }
-
-    try {
-      await _notesService.putAll(notesToToggle);
-    } catch (exception, stackTrace) {
-      logger.e(exception.toString(), exception, stackTrace);
-
+    });
+    if (!saved) {
       return false;
     }
 
@@ -211,7 +201,7 @@ class Notes extends _$Notes {
     // Ignore empty notes (in a copy, to leave the list of the caller unchanged)
     notesToSet = notesToSet.where((note) => !note.isEmpty).toList();
 
-    for (final note in notesToSet) {
+    final saved = await _change(notesToSet, (note) {
       note.pinned = false;
       note.deleted = false;
       note.deletedTime = null;
@@ -221,13 +211,8 @@ class Notes extends _$Notes {
       } else {
         note.archivedTime = archivedTimes != null ? archivedTimes[note] : DateTime.timestamp();
       }
-    }
-
-    try {
-      await _notesService.putAll(notesToSet);
-    } catch (exception, stackTrace) {
-      logger.e(exception.toString(), exception, stackTrace);
-
+    });
+    if (!saved) {
       return false;
     }
 
@@ -246,19 +231,14 @@ class Notes extends _$Notes {
   Future<bool> setDeleted(List<Note> notesToSet, bool deleted) async {
     _checkStatus([NoteStatus.available, NoteStatus.archived, NoteStatus.deleted]);
 
-    for (final note in notesToSet) {
+    final saved = await _change(notesToSet, (note) {
       note.pinned = false;
       note.archived = false;
       note.archivedTime = null;
       note.deleted = deleted;
       note.deletedTime = deleted ? DateTime.timestamp() : null;
-    }
-
-    try {
-      await _notesService.putAll(notesToSet);
-    } catch (exception, stackTrace) {
-      logger.e(exception.toString(), exception, stackTrace);
-
+    });
+    if (!saved) {
       return false;
     }
 
@@ -346,6 +326,49 @@ class Notes extends _$Notes {
         note.selected = selected;
       }),
     ]);
+  }
+
+  /// Applies the [change] to each of the [notes] and saves them to the database.
+  ///
+  /// If they cannot be saved, reverts the [change].
+  ///
+  /// Returns `true` if the [notes] were saved, `false` otherwise.
+  Future<bool> _change(List<Note> notes, void Function(Note note) change) async {
+    final revertChanges = <void Function()>[];
+
+    try {
+      await _notesService.update(notes, (note) {
+        final Note(:pinned, :locked, :archived, :archivedTime, :deleted, :deletedTime) = note;
+        revertChanges.add(() {
+          note
+            ..pinned = pinned
+            ..locked = locked
+            ..archived = archived
+            ..archivedTime = archivedTime
+            ..deleted = deleted
+            ..deletedTime = deletedTime;
+        });
+
+        change(note);
+      });
+    } catch (exception, stackTrace) {
+      logger.e(exception.toString(), exception, stackTrace);
+
+      for (final revertChange in revertChanges) {
+        revertChange();
+      }
+
+      // The list can have been refreshed with the change while it was being saved
+      final currentNotes = state.value;
+      if (currentNotes != null) {
+        final missingNotes = notes.where((note) => _shouldShow(note) && !currentNotes.contains(note));
+        state = AsyncData([...currentNotes, ...missingNotes].sorted());
+      }
+
+      return false;
+    }
+
+    return true;
   }
 
   /// Returns whether the [note] belongs to the list of this provider, depending on its [status] and [label].
