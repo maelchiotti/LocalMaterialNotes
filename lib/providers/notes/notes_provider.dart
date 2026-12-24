@@ -44,13 +44,6 @@ class Notes extends _$Notes {
     return sortedNotes;
   }
 
-  /// Sorts the notes.
-  void sort() {
-    final sortedNotes = (state.value ?? []).sorted();
-
-    state = AsyncData(sortedNotes);
-  }
-
   /// Saves the [editedNote] to the database.
   Future<bool> edit(Note editedNote) async {
     _checkStatus([NoteStatus.available, NoteStatus.archived]);
@@ -76,6 +69,7 @@ class Notes extends _$Notes {
 
     state = AsyncData(notes.sorted());
     _updateUnlabeledProvider();
+    _updateLabeledProviders(editedNote.labels);
 
     return true;
   }
@@ -135,7 +129,8 @@ class Notes extends _$Notes {
 
     state = AsyncData(notes.sorted());
     _updateUnlabeledProvider();
-    _updateLabeledProviders(selectedLabels);
+    // Also update the lists of the other labels of the notes, which show their labels and depend on the locked ones
+    _updateLabeledProviders(notesWhereToAdd.expand((note) => note.labels));
 
     return true;
   }
@@ -162,6 +157,7 @@ class Notes extends _$Notes {
 
     state = AsyncData(notes.sorted());
     _updateUnlabeledProvider();
+    _updateLabeledProviders(notesToToggle.expand((note) => note.labels));
 
     return true;
   }
@@ -191,6 +187,7 @@ class Notes extends _$Notes {
 
     state = AsyncData(notes.sorted());
     _updateUnlabeledProvider();
+    _updateLabeledProviders(notesToToggle.expand((note) => note.labels));
 
     return true;
   }
@@ -232,6 +229,7 @@ class Notes extends _$Notes {
     _updateStatusProvider(NoteStatus.available);
     _updateStatusProvider(NoteStatus.archived);
     _updateStatusProvider(NoteStatus.deleted);
+    _updateLabeledProviders(notesToSet.expand((note) => note.labels));
 
     return true;
   }
@@ -262,6 +260,7 @@ class Notes extends _$Notes {
     _updateStatusProvider(NoteStatus.available);
     _updateStatusProvider(NoteStatus.archived);
     _updateStatusProvider(NoteStatus.deleted);
+    _updateLabeledProviders(notesToSet.expand((note) => note.labels));
 
     return true;
   }
@@ -307,6 +306,9 @@ class Notes extends _$Notes {
       return;
     }
 
+    // Read the labels before deleting the notes, as they are loaded lazily from the database
+    final labels = emptyNotes.expand((note) => note.labels).toList();
+
     try {
       await _notesService.deleteAll(emptyNotes);
     } catch (exception, stackTrace) {
@@ -318,7 +320,7 @@ class Notes extends _$Notes {
 
     state = AsyncData([...notes]);
     _updateUnlabeledProvider();
-    _updateLabeledProviders(emptyNotes.expand((note) => note.labels));
+    _updateLabeledProviders(labels);
   }
 
   /// Toggles whether the [noteToToggle] is selected.
@@ -360,14 +362,21 @@ class Notes extends _$Notes {
     }
   }
 
-  /// Updates the labeled notes providers except this one it is a provider filtered by a label.
+  /// Updates the notes providers filtered by one of the [labels], except this one.
+  ///
+  /// Each provider holds its own instances of the notes, so a change made through this one is not visible in the others.
+  /// Only the available notes can be filtered by a label. The providers that were never used are skipped, as they will
+  /// read the notes from the database when they are created.
   void _updateLabeledProviders(Iterable<Label> labels) {
-    for (final label in labels) {
-      if (label == this.label) {
+    for (final label in labels.toSet()) {
+      if (status == NoteStatus.available && label == this.label) {
         continue;
       }
 
-      ref.read(notesProvider(status: status, label: label).notifier).get();
+      final labeledProvider = notesProvider(status: NoteStatus.available, label: label);
+      if (ref.exists(labeledProvider)) {
+        ref.read(labeledProvider.notifier).get();
+      }
     }
   }
 

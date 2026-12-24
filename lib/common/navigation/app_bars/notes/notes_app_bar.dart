@@ -101,7 +101,8 @@ class NotesAppBar extends ConsumerWidget {
       Navigator.pop(context);
     }
 
-    ref.read(notesProvider(status: notesStatus, label: currentLabelFilter).notifier).sort();
+    // Reload all the lists of notes, as the sort applies to all of them
+    ref.invalidate(notesProvider);
   }
 
   /// Searches for the notes that match the [search].

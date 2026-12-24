@@ -3,7 +3,6 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../common/constants/constants.dart';
 import '../../../models/label/label.dart';
-import '../../../models/note/note_status.dart';
 import '../../../pages/labels/enums/labels_filter.dart';
 import '../../../services/labels/labels_service.dart';
 import '../../notes/notes_provider.dart';
@@ -48,8 +47,6 @@ class Labels extends _$Labels {
 
   /// Saves the [editedLabel] to the database, either a new label or a copy of an existing one with the same `id`.
   Future<bool> edit(Label editedLabel) async {
-    final oldLabel = state.value?.firstWhereOrNull((label) => label.id == editedLabel.id);
-
     try {
       await _labelsService.put(editedLabel);
     } catch (exception, stackTrace) {
@@ -64,13 +61,6 @@ class Labels extends _$Labels {
       ..add(editedLabel);
 
     state = AsyncData(labels.sorted());
-
-    // The notes providers filtered by the label use its name as a key, so drop the ones of the old name
-    if (oldLabel != null && oldLabel.name != editedLabel.name) {
-      for (final status in NoteStatus.values) {
-        ref.invalidate(notesProvider(status: status, label: oldLabel));
-      }
-    }
 
     await _updateProviders();
 
@@ -214,8 +204,8 @@ class Labels extends _$Labels {
     await ref.read(labelsNavigationProvider.notifier).get();
     await ref.read(labelsListProvider.notifier).get();
 
-    await ref.read(notesProvider(status: NoteStatus.available).notifier).get();
-    await ref.read(notesProvider(status: NoteStatus.archived).notifier).get();
-    await ref.read(notesProvider(status: NoteStatus.deleted).notifier).get();
+    // Invalidate all the notes providers, including the ones filtered by a label: their notes hold their own instances
+    // of the labels, and a renamed or deleted label is still the key of its provider
+    ref.invalidate(notesProvider);
   }
 }
