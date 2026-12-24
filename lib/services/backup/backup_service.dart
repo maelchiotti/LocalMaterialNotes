@@ -83,7 +83,7 @@ class ManualBackupService {
 
   /// Imports the [notesAsJson] with the [labels].
   ///
-  /// If they are [encrypted], asks for the password and derives the key with the [encryptionParameters] of the export
+  /// If they are [encrypted], asks for the password and decrypts them with the [encryptionParameters] of the export
   /// (`null` for the exports before 2.4.0, whose key is the password).
   Future<bool> _importNotes(
     BuildContext context,

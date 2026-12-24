@@ -5,19 +5,24 @@ import 'dart:typed_data';
 import 'package:encrypt/encrypt.dart';
 import 'package:pointycastle/export.dart' show HMac, PBKDF2KeyDerivator, Pbkdf2Parameters, SHA256Digest;
 
-/// The encryption of an export: the encrypter of its texts, and the parameters of its key derivation to store in it.
+/// The encryption of an export: the encrypter of its texts, and the parameters to store in it.
 typedef ExportEncryption = ({Encrypter encrypter, Map<String, dynamic> parameters});
 
 /// Utilities for AES encryption and decryption of strings based on a user provided password.
 ///
-/// The texts are encrypted with AES-256 in CBC mode, with a random initialization vector per text.
+/// Since version 2.4.0, the texts are encrypted with AES-256 in GCM mode, with a random nonce per text, so that a wrong
+/// password or a modified text is detected. The key is derived from the password with PBKDF2-HMAC-SHA256 and a random
+/// salt per export, so that the password can have any length. The parameters are stored in the export (see
+/// [parametersKey]).
 ///
-/// Since version 2.4.0, the key is derived from the password with PBKDF2-HMAC-SHA256 and a random salt per export,
-/// whose parameters are stored in the export (see [parametersKey]), so that the password can have any length.
-/// Older exports have no parameters: their key is the password itself, which must be exactly 32 characters long.
+/// Older exports have no parameters: their texts are encrypted with AES-256 in CBC mode, with a random initialization
+/// vector per text, and their key is the password itself, which must be exactly 32 characters long.
 class EncryptionUtils {
-  /// The key of the parameters of the key derivation in the JSON exports.
+  /// The key of the parameters of the encryption in the JSON exports.
   static const parametersKey = 'encryption';
+
+  /// The name of the cipher in the parameters.
+  static const _cipher = 'aes-256-gcm';
 
   /// The name of the key derivation function in the parameters.
   static const _keyDerivationFunction = 'pbkdf2-sha256';
@@ -39,6 +44,12 @@ class EncryptionUtils {
   /// The length of the key, in bytes (AES-256).
   static const _keyLength = 32;
 
+  /// The length of the nonce of a text encrypted in GCM mode, in bytes.
+  static const _gcmNonceLength = 12;
+
+  /// The length of the initialization vector of a text encrypted in CBC mode, in bytes.
+  static const _cbcIvLength = 16;
+
   /// Returns the encryption to use for a new export with the [password], with a new random salt.
   ///
   /// The key is derived in an isolate, so that the interface doesn't freeze.
@@ -47,12 +58,17 @@ class EncryptionUtils {
     final key = await Isolate.run(() => _deriveKey(password, salt, _keyDerivationIterations));
 
     return (
-      encrypter: _encrypter(Key(key)),
-      parameters: {'kdf': _keyDerivationFunction, 'iterations': _keyDerivationIterations, 'salt': base64.encode(salt)},
+      encrypter: _encrypter(Key(key), AESMode.gcm),
+      parameters: {
+        'cipher': _cipher,
+        'kdf': _keyDerivationFunction,
+        'iterations': _keyDerivationIterations,
+        'salt': base64.encode(salt),
+      },
     );
   }
 
-  /// Returns the encrypter to read an export encrypted with the [password] and the key derivation [parameters].
+  /// Returns the encrypter to read an export encrypted with the [password] and the encryption [parameters].
   ///
   /// If [parameters] is `null`, the export was made before version 2.4.0 and the [password] is the key itself.
   ///
@@ -67,22 +83,24 @@ class EncryptionUtils {
       throw const FormatException('The encryption parameters of the export are not a map');
     }
 
+    final cipher = parameters['cipher'];
     final kdf = parameters['kdf'];
     final iterations = parameters['iterations'];
     final saltBase64 = parameters['salt'];
 
-    if (kdf != _keyDerivationFunction ||
+    if (cipher != _cipher ||
+        kdf != _keyDerivationFunction ||
         iterations is! int ||
         iterations <= 0 ||
         iterations > _maximumKeyDerivationIterations ||
         saltBase64 is! String) {
-      throw FormatException('The encryption parameters of the export are not supported: $kdf, $iterations');
+      throw FormatException('The encryption parameters of the export are not supported: $cipher, $kdf, $iterations');
     }
 
     final salt = base64.decode(saltBase64);
     final key = await Isolate.run(() => _deriveKey(password, salt, iterations));
 
-    return _encrypter(Key(key));
+    return _encrypter(Key(key), AESMode.gcm);
   }
 
   /// Returns the encrypter of the exports made before version 2.4.0, whose key is the [password] itself.
@@ -95,38 +113,37 @@ class EncryptionUtils {
       throw FormatException('The password of an export before 2.4.0 must be 32 bytes long, not ${key.length}');
     }
 
-    return _encrypter(key);
+    return _encrypter(key, AESMode.cbc);
   }
 
-  /// Returns the AES CBC encrypter with the [key].
-  Encrypter _encrypter(Key key) => Encrypter(AES(key, mode: AESMode.cbc));
-
-  /// Extracts the initialization vector and the cipher from the [encryptedText].
+  /// Returns the AES encrypter with the [key] in the [mode].
   ///
-  /// The initialization vector is stored in the first 24 characters of the [encryptedText].
-  /// The rest of the [encryptedText] corresponds to the cipher.
-  (IV, String) extractIvAndCipher(String encryptedText) {
-    final ivBase64 = encryptedText.substring(0, 24);
-    final iv = IV.fromBase64(ivBase64);
+  /// The default padding must be kept in GCM mode too: it isn't applied, but without it the `encrypt` package neither
+  /// adds nor checks the authentication tag.
+  Encrypter _encrypter(Key key, AESMode mode) => Encrypter(AES(key, mode: mode));
 
-    final cipherBase64 = encryptedText.substring(24);
-
-    return (iv, cipherBase64);
-  }
+  /// Returns the length of the initialization vector of the texts of the [encrypter], in bytes.
+  int _ivLength(Encrypter encrypter) => (encrypter.algo as AES).mode == AESMode.gcm ? _gcmNonceLength : _cbcIvLength;
 
   /// Encrypts the [text] with the [encrypter], with a new random initialization vector.
+  ///
+  /// The initialization vector is stored before the cipher, both encoded in base64.
   String encrypt(Encrypter encrypter, String text) {
-    final iv = IV.fromSecureRandom(16);
+    final iv = IV.fromSecureRandom(_ivLength(encrypter));
     final cipher = encrypter.encrypt(text, iv: iv);
 
     return iv.base64 + cipher.base64;
   }
 
   /// Decrypts the [text] with the [encrypter].
+  ///
+  /// Throws if the [text] can't be decrypted. In GCM mode, this includes any wrong password or modified [text].
   String decrypt(Encrypter encrypter, String text) {
-    final ivAndCipher = extractIvAndCipher(text);
+    // Base64 encodes each group of 3 bytes, the last one being padded, in 4 characters
+    final ivBase64Length = (_ivLength(encrypter) / 3).ceil() * 4;
+    final iv = IV.fromBase64(text.substring(0, ivBase64Length));
 
-    return encrypter.decrypt64(ivAndCipher.$2, iv: ivAndCipher.$1);
+    return encrypter.decrypt64(text.substring(ivBase64Length), iv: iv);
   }
 }
 

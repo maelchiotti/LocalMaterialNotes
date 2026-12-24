@@ -28,7 +28,7 @@ Old models stay in `models/deprecated` while a migration reads them, and their s
 
 ## Import
 
-`services/backup/backup_service.dart` imports every older format: exports without `type` (before 2.0.0, rich text only), encrypted or not, with or without labels and preferences. Keep each path working. Sample exports are in `docs/data` (`export.json`, `export_old.json`, `export_1000_notes.json`): update `export.json` when the format changes, and check by hand that the old ones still import.
+`services/backup/backup_service.dart` imports every older format: exports without `type` (before 2.0.0, rich text only), encrypted or not, with or without labels and preferences. Encrypted exports have an `encryption` object (cipher, key derivation) since 2.4.0; without it, they use AES-CBC with the password as the key (`EncryptionUtils`). Keep each path working. Sample exports are in `docs/data` (`export.json`, `export_old.json`, `export_1000_notes.json`): update `export.json` when the format changes, and check by hand that the old ones still import.
 
 The converters of `docs/external_imports` produce this format too: update them when a required field changes.
 
