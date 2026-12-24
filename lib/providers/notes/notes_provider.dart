@@ -236,15 +236,31 @@ class Notes extends _$Notes {
   }
 
   /// Gives their previous state back to the notes of [restoreStates] with the functions of [Note.captureState].
-  Future<bool> restoreStates(Map<Note, void Function()> restoreStates) async {
-    final notesToRestore = restoreStates.keys.toList();
+  ///
+  /// Only the state is restored: the changes made to the content of the notes in the meantime are kept, including those
+  /// of the [openNote], and the notes that were permanently deleted are ignored.
+  Future<bool> restoreStates(Map<Note, void Function(Note note)> restoreStates, {Note? openNote}) async {
+    final revertOpenNote = openNote?.captureState();
 
-    final saved = await _change(notesToRestore, (note) => restoreStates[note]!());
-    if (!saved) {
+    final List<Note> restoredNotes;
+    try {
+      restoredNotes = await _notesService.updateCurrent(restoreStates.keys, (note) {
+        // No action that can be undone changes the lock, so keep it if it was toggled in the meantime
+        final locked = note.locked;
+        restoreStates[note]!(note);
+        note.locked = locked;
+      }, openNote: openNote);
+    } catch (exception, stackTrace) {
+      logger.e(exception.toString(), exception, stackTrace);
+
+      if (openNote != null) {
+        revertOpenNote?.call(openNote);
+      }
+
       return false;
     }
 
-    await _updateAllProviders(notesToRestore);
+    await _updateAllProviders(restoredNotes);
 
     return true;
   }
@@ -334,7 +350,8 @@ class Notes extends _$Notes {
 
     try {
       await _notesService.update(notes, (note) {
-        revertChanges.add(note.captureState());
+        final restoreState = note.captureState();
+        revertChanges.add(() => restoreState(note));
 
         change(note);
       });

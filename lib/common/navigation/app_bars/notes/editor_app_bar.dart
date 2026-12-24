@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 
+import '../../../../models/note/note.dart';
 import '../../../../models/note/note_status.dart';
 import '../../../../models/note/types/note_type.dart';
 import '../../../../providers/notifiers/notifiers.dart';
@@ -142,8 +143,15 @@ class _BackAppBarState extends ConsumerState<EditorAppBar> {
 
   @override
   Widget build(BuildContext context) {
-    final note = currentNoteNotifier.value;
+    // The available actions depend on the status of the note, which changes if an action is undone while it is open
+    return ValueListenableBuilder(
+      valueListenable: currentNoteNotifier,
+      builder: (context, note, child) => buildAppBar(context, note),
+    );
+  }
 
+  /// Builds the app bar with the actions available for the [note].
+  Widget buildAppBar(BuildContext context, Note? note) {
     if (note == null) {
       return EmptyPlaceholder();
     }
