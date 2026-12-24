@@ -12,8 +12,6 @@ class ChecklistEditor extends ConsumerStatefulWidget {
     required this.note,
     required this.isNewNote,
     required this.readOnly,
-    required this.toggleable,
-    required this.reorderable,
     required this.onChanged,
   });
 
@@ -24,13 +22,9 @@ class ChecklistEditor extends ConsumerStatefulWidget {
   final bool isNewNote;
 
   /// Whether the text fields are read only.
+  ///
+  /// The items can still be toggled and reordered, unless the [note] is deleted.
   final bool readOnly;
-
-  /// Whether the checkboxes can be toggled even when the editor is [readOnly] (in the reading mode).
-  final bool toggleable;
-
-  /// Whether the items can be reordered even when the editor is [readOnly] (in the reading mode).
-  final bool reorderable;
 
   /// Called when the note has changed.
   final ValueChanged<Note> onChanged;
@@ -52,14 +46,17 @@ class _ChecklistEditorState extends ConsumerState<ChecklistEditor> {
 
   @override
   Widget build(BuildContext context) {
+    // Toggling and reordering the items is not editing their texts: allow it in the reading mode, but never in the bin
+    final canToggleAndReorder = !widget.note.deleted;
+
     return Column(
       children: [
         Expanded(
           child: Checklist(
             lines: widget.note.checklistLines,
             enabled: !widget.readOnly,
-            toggleable: widget.toggleable,
-            reorderable: widget.reorderable,
+            toggleable: canToggleAndReorder,
+            reorderable: canToggleAndReorder,
             autofocusFirstLine: widget.isNewNote,
             textInputAction: TextInputAction.newline,
             textCapitalization: TextCapitalization.sentences,
