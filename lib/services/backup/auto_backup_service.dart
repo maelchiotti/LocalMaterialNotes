@@ -161,11 +161,11 @@ class AutoExportUtils {
 
   /// Performs an automatic export of the database.
   Future<void> _performAutoExport() async {
-    final encrypt = PreferenceKey.autoExportEncryption.preferenceOrDefault;
-    final password = await PreferenceKey.autoExportPassword.preferenceOrDefaultSecure;
-
     var exported = false;
     try {
+      final encrypt = PreferenceKey.autoExportEncryption.preferenceOrDefault;
+      final password = await PreferenceKey.autoExportPassword.preferenceOrDefaultSecure;
+
       exported = await ManualBackupService().autoExportAsJson(encrypt, password);
     } catch (exception, stackTrace) {
       logger.e(exception.toString(), exception, stackTrace);
