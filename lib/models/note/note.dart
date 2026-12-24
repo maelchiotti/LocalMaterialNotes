@@ -132,7 +132,8 @@ sealed class Note implements Comparable<Note> {
   /// The title and the content as plain text, joined together.
   @ignore
   String get asText {
-    final content = contentAsText.trim();
+    // Not the content as text, which loses the state of the checkboxes of the rich text notes
+    final content = contentPreview;
 
     return isTitleEmpty ? content : '$title\n\n$content'.trim();
   }
@@ -146,8 +147,22 @@ sealed class Note implements Comparable<Note> {
   }
 
   /// The name of a file of this note, without extension: the title and the creation time, sanitized.
+  ///
+  /// The title is shortened because Android limits the names to 255 bytes, which must also fit the creation time,
+  /// the number that makes the name unique and the extension.
   @ignore
-  String get fileNameWithoutExtension => sanitizeFilename('$title (${createdTime.filename})'.trim());
+  String get fileNameWithoutExtension {
+    const titleMaxBytes = 200;
+
+    var shortTitle = title;
+    final titleBytes = utf8.encode(title);
+    if (titleBytes.length > titleMaxBytes) {
+      // Remove the replacement character left by a character cut in the middle
+      shortTitle = utf8.decode(titleBytes.sublist(0, titleMaxBytes), allowMalformed: true).replaceAll('\uFFFD', '');
+    }
+
+    return sanitizeFilename('$shortTitle (${createdTime.filename})'.trim());
+  }
 
   /// The number of words in the content.
   @ignore
