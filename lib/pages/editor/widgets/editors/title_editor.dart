@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -56,7 +58,7 @@ class _TitleEditorState extends ConsumerState<TitleEditor> {
   void onChanged(String newTitle) {
     final note = widget.note..title = newTitle;
 
-    editNote(ref, note);
+    unawaited(editNote(ref, note));
   }
 
   @override

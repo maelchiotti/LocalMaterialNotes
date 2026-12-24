@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../models/note/note.dart';
@@ -10,13 +11,14 @@ import '../../ui/snack_bar_utils.dart';
 /// Returns `true` if the action was undone, `false` otherwise.
 Future<bool> undoNotesAction(WidgetRef ref, Map<Note, void Function(Note note)> restoreStates) async {
   // If one of the notes is open, its editor stays open: the undo must also change the instance that the editor saves
-  final currentNote = currentNoteNotifier.value;
-  final openNote = restoreStates.containsKey(currentNote) ? currentNote : null;
+  // (it is not always the current note, as several editors can be open)
+  final openNote = openNotes.lastWhereOrNull(restoreStates.containsKey);
   if (openNote != null) {
     // Make the editor save its pending changes now, as the undo can move the note to the bin, where it cannot be edited.
-    // The note is set back before the next frame, so the editor is not rebuilt without it.
+    // The current note is set back before the next frame, so the editor is not rebuilt without it.
+    final currentNote = currentNoteNotifier.value;
     currentNoteNotifier.value = null;
-    currentNoteNotifier.value = openNote;
+    currentNoteNotifier.value = currentNote;
   }
 
   // The list that the notes are about to leave

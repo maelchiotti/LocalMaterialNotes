@@ -64,6 +64,7 @@ class _EditorState extends ConsumerState<EditorPage> {
 
     appLifecycleListener = AppLifecycleListener(onPause: () => unawaited(savePendingNote()));
     currentNoteNotifier.addListener(onCurrentNoteChanged);
+    openNotes.add(widget.note);
 
     // If this is a new note, force the editor to be in edit mode on first build
     if (widget.isNewNote) {
@@ -75,6 +76,7 @@ class _EditorState extends ConsumerState<EditorPage> {
   void dispose() {
     appLifecycleListener.dispose();
     currentNoteNotifier.removeListener(onCurrentNoteChanged);
+    openNotes.remove(widget.note);
 
     unawaited(saveAndRemoveEmpty());
 
@@ -279,14 +281,21 @@ class _EditorState extends ConsumerState<EditorPage> {
             return ValueListenableBuilder(
               valueListenable: lockNoteNotifier,
               builder: (context, locked, child) {
-                return locked
-                    ? LockPage(
-                        back: false,
-                        lockNotifier: lockNoteNotifier,
-                        description: context.l.lock_page_description_note,
-                        reason: context.l.lock_page_reason_note,
-                      )
-                    : editor;
+                if (!locked) {
+                  return editor;
+                }
+
+                // The lock page immediately asks to authenticate: wait until this editor is not below another one
+                if (!(ModalRoute.isCurrentOf(context) ?? true)) {
+                  return const LoadingPlaceholder();
+                }
+
+                return LockPage(
+                  back: false,
+                  lockNotifier: lockNoteNotifier,
+                  description: context.l.lock_page_description_note,
+                  reason: context.l.lock_page_reason_note,
+                );
               },
             );
           },
