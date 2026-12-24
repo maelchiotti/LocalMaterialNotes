@@ -3,6 +3,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../common/constants/constants.dart';
 import '../../../models/label/label.dart';
+import '../../../models/note/note_status.dart';
 import '../../../pages/labels/enums/labels_filter.dart';
 import '../../../services/labels/labels_service.dart';
 import '../../notes/notes_provider.dart';
@@ -201,11 +202,18 @@ class Labels extends _$Labels {
 
   /// Updates all the providers that use labels.
   Future<void> _updateProviders() async {
+    // Invalidate all the notes providers, including the ones filtered by a label: their notes hold their own instances
+    // of the labels, and a renamed or deleted label is still the key of its provider.
+    // Do it as a reload, so that the content of the notes of a label that was just locked is not shown meanwhile.
+    ref.invalidate(notesProvider, asReload: true);
+
     await ref.read(labelsNavigationProvider.notifier).get();
     await ref.read(labelsListProvider.notifier).get();
 
-    // Invalidate all the notes providers, including the ones filtered by a label: their notes hold their own instances
-    // of the labels, and a renamed or deleted label is still the key of its provider
-    ref.invalidate(notesProvider);
+    // The lists that are not visible are only reloaded when they are read: do it now for the unlabeled ones,
+    // so that they are ready when leaving the labels page
+    for (final status in NoteStatus.values) {
+      await ref.read(notesProvider(status: status).future);
+    }
   }
 }

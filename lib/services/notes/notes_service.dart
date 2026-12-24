@@ -245,6 +245,8 @@ class NotesService {
   Future<void> addLabels(List<Note> notes, Iterable<Label> labels) async {
     await _database.writeTxn(() async {
       for (final note in notes) {
+        // Saving links that are not loaded marks them as loaded with only the added labels, without the existing ones
+        await note.labels.load();
         note.labels.addAll(labels);
         await note.labels.save();
       }

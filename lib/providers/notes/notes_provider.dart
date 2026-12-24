@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:collection/collection.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -35,6 +37,12 @@ class Notes extends _$Notes {
       }
     } catch (exception, stackTrace) {
       logger.e(exception.toString(), exception, stackTrace);
+    }
+
+    // Keep the selection, which is not stored in the database, as the list can be reloaded while it is in progress
+    final selectedNotes = {...?state.value?.where((note) => note.selected)};
+    for (final note in notes) {
+      note.selected = selectedNotes.contains(note);
     }
 
     final sortedNotes = notes.sorted();
@@ -375,7 +383,7 @@ class Notes extends _$Notes {
 
       final labeledProvider = notesProvider(status: NoteStatus.available, label: label);
       if (ref.exists(labeledProvider)) {
-        ref.read(labeledProvider.notifier).get();
+        unawaited(ref.read(labeledProvider.notifier).get());
       }
     }
   }
