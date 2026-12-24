@@ -25,9 +25,25 @@
       "Bash(git show*)",
       "Bash(git fetch*)",
       "Bash(git branch*)",
-      "Bash(git ls-files*)"
+      "Bash(git ls-files*)",
+      "Bash(git commit*)",
+      "Bash(git push*)",
+      "PowerShell(git commit*)",
+      "PowerShell(git push*)"
     ],
-    "ask": ["Bash(git commit*)", "Bash(git push*)", "Bash(git reset*)", "Bash(git checkout*)", "Bash(bundle exec fastlane*)"],
+    "ask": [
+      "Bash(git push*main*)",
+      "Bash(git push*--force*)",
+      "Bash(git push* -f*)",
+      "Bash(git push* +*)",
+      "PowerShell(git push*main*)",
+      "PowerShell(git push*--force*)",
+      "PowerShell(git push* -f*)",
+      "PowerShell(git push* +*)",
+      "Bash(git reset*)",
+      "Bash(git checkout*)",
+      "Bash(bundle exec fastlane*)"
+    ],
     "deny": [
       "Read(./android/key.properties)",
       "Read(./android/*.jks)",
