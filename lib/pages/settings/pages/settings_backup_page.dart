@@ -39,22 +39,25 @@ class _SettingsBackupPageState extends ConsumerState<SettingsBackupPage> {
   ///
   /// If the file is encrypted, asks for the password used to encrypt it.
   Future<void> import() async {
+    // The page can be left during the import, but the providers must still be refreshed
+    final container = ProviderScope.containerOf(context, listen: false);
+
     try {
       final imported = await ManualBackupService().import(context);
 
       if (imported) {
-        await ref.read(labelsProvider.notifier).get();
-        await ref.read(labelsListProvider.notifier).get();
-        await ref.read(labelsNavigationProvider.notifier).get();
+        await container.read(labelsProvider.notifier).get();
+        await container.read(labelsListProvider.notifier).get();
+        await container.read(labelsNavigationProvider.notifier).get();
         // Invalidate all the notes providers, including the ones of the labels that are not shown
-        ref.invalidate(notesProvider);
-        ref.read(preferencesProvider.notifier).reset();
+        container.invalidate(notesProvider);
+        container.read(preferencesProvider.notifier).reset();
 
         if (mounted) {
           SnackBarUtils().show(context, text: context.l.snack_bar_import_success);
-        }
 
-        setState(() {});
+          setState(() {});
+        }
       }
     } catch (exception, stackTrace) {
       logger.e(exception.toString(), exception, stackTrace);

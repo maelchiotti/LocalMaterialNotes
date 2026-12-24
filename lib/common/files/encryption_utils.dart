@@ -5,10 +5,14 @@ import 'dart:typed_data';
 import 'package:encrypt/encrypt.dart';
 import 'package:pointycastle/export.dart' show HMac, PBKDF2KeyDerivator, Pbkdf2Parameters, SHA256Digest;
 
-/// The encryption of an export: the encrypter of its texts, and the parameters to store in it.
-typedef ExportEncryption = ({Encrypter encrypter, Map<String, dynamic> parameters});
+/// The encrypted notes of an export as JSON, and the parameters of the encryption to store in it.
+typedef EncryptedNotes = ({List<Map<String, dynamic>> notes, Map<String, dynamic> parameters});
 
-/// Utilities for AES encryption and decryption of strings based on a user provided password.
+/// Utilities for AES encryption and decryption of the notes of the exports based on a user provided password.
+///
+/// The key derivation and the encryption are slow in Dart, so they run in an isolate to not freeze the interface. Only
+/// JSON data is sent to it: the notes themselves can't be, and the logger, the preferences and the plugins aren't
+/// available there.
 ///
 /// Since version 2.4.0, the texts are encrypted with AES-256 in GCM mode, with a random nonce per text, so that a wrong
 /// password or a modified text is detected. The key is derived from the password with PBKDF2-HMAC-SHA256 and a random
@@ -50,15 +54,29 @@ class EncryptionUtils {
   /// The length of the initialization vector of a text encrypted in CBC mode, in bytes.
   static const _cbcIvLength = 16;
 
-  /// Returns the encryption to use for a new export with the [password], with a new random salt.
+  /// Encrypts the title and the content of the [notes] of a new export, as JSON, with the [password].
+  Future<EncryptedNotes> encryptNotes(String password, List<Map<String, dynamic>> notes) {
+    return Isolate.run(() => _encryptNotes(password, notes));
+  }
+
+  /// Decrypts the title and the content of the [notes] of an export, as JSON, with the [password] and the encryption
+  /// [parameters] of the export.
   ///
-  /// The key is derived in an isolate, so that the interface doesn't freeze.
-  Future<ExportEncryption> forExport(String password) async {
+  /// If [parameters] is `null`, the export was made before version 2.4.0 and the [password] is the key itself.
+  ///
+  /// Throws if the [parameters] are invalid or if any text can't be decrypted. Except for the exports before 2.4.0,
+  /// this includes any wrong password or modified text.
+  Future<List<Map<String, dynamic>>> decryptNotes(String password, List<dynamic> notes, Object? parameters) {
+    return Isolate.run(() => _decryptNotes(password, notes, parameters));
+  }
+
+  static EncryptedNotes _encryptNotes(String password, List<Map<String, dynamic>> notes) {
+    // Derive a new key from the password, with a new salt, for each export
     final salt = SecureRandom(_saltLength).bytes;
-    final key = await Isolate.run(() => _deriveKey(password, salt, _keyDerivationIterations));
+    final encrypter = _encrypter(_deriveKey(password, salt, _keyDerivationIterations), AESMode.gcm);
 
     return (
-      encrypter: _encrypter(Key(key), AESMode.gcm),
+      notes: [for (final note in notes) _mapTexts(note, (text) => _encrypt(encrypter, text))],
       parameters: {
         'cipher': _cipher,
         'kdf': _keyDerivationFunction,
@@ -68,13 +86,31 @@ class EncryptionUtils {
     );
   }
 
+  static List<Map<String, dynamic>> _decryptNotes(String password, List<dynamic> notes, Object? parameters) {
+    final encrypter = _importEncrypter(password, parameters);
+
+    return [for (final note in notes) _mapTexts(note as Map<String, dynamic>, (text) => _decrypt(encrypter, text))];
+  }
+
+  /// Returns a copy of the [note], as JSON, with its title and its content transformed by [transform].
+  ///
+  /// The title isn't transformed if it's empty. The content is the `texts` of a checklist, or the `content` of the
+  /// other types.
+  static Map<String, dynamic> _mapTexts(Map<String, dynamic> note, String Function(String text) transform) {
+    final title = note['title'] as String;
+
+    return {
+      ...note,
+      'title': title.isEmpty ? '' : transform(title),
+      if (note.containsKey('texts'))
+        'texts': [for (final text in note['texts'] as List) transform(text as String)]
+      else
+        'content': transform(note['content'] as String),
+    };
+  }
+
   /// Returns the encrypter to read an export encrypted with the [password] and the encryption [parameters].
-  ///
-  /// If [parameters] is `null`, the export was made before version 2.4.0 and the [password] is the key itself.
-  ///
-  /// Throws a [FormatException] if the [parameters] are invalid, or if the [password] can't be the key of an older
-  /// export.
-  Future<Encrypter> forImport(String password, Object? parameters) async {
+  static Encrypter _importEncrypter(String password, Object? parameters) {
     if (parameters == null) {
       return _legacyEncrypter(password);
     }
@@ -86,27 +122,24 @@ class EncryptionUtils {
     final cipher = parameters['cipher'];
     final kdf = parameters['kdf'];
     final iterations = parameters['iterations'];
-    final saltBase64 = parameters['salt'];
+    final salt = parameters['salt'];
 
     if (cipher != _cipher ||
         kdf != _keyDerivationFunction ||
         iterations is! int ||
         iterations <= 0 ||
         iterations > _maximumKeyDerivationIterations ||
-        saltBase64 is! String) {
+        salt is! String) {
       throw FormatException('The encryption parameters of the export are not supported: $cipher, $kdf, $iterations');
     }
 
-    final salt = base64.decode(saltBase64);
-    final key = await Isolate.run(() => _deriveKey(password, salt, iterations));
-
-    return _encrypter(Key(key), AESMode.gcm);
+    return _encrypter(_deriveKey(password, base64.decode(salt), iterations), AESMode.gcm);
   }
 
   /// Returns the encrypter of the exports made before version 2.4.0, whose key is the [password] itself.
   ///
   /// Throws a [FormatException] if the [password] isn't exactly 32 bytes long.
-  Encrypter _legacyEncrypter(String password) {
+  static Encrypter _legacyEncrypter(String password) {
     final key = Key.fromUtf8(password);
 
     if (key.length != _keyLength) {
@@ -120,37 +153,34 @@ class EncryptionUtils {
   ///
   /// The default padding must be kept in GCM mode too: it isn't applied, but without it the `encrypt` package neither
   /// adds nor checks the authentication tag.
-  Encrypter _encrypter(Key key, AESMode mode) => Encrypter(AES(key, mode: mode));
+  static Encrypter _encrypter(Key key, AESMode mode) => Encrypter(AES(key, mode: mode));
 
-  /// Returns the length of the initialization vector of the texts of the [encrypter], in bytes.
-  int _ivLength(Encrypter encrypter) => (encrypter.algo as AES).mode == AESMode.gcm ? _gcmNonceLength : _cbcIvLength;
-
-  /// Encrypts the [text] with the [encrypter], with a new random initialization vector.
+  /// Encrypts the [text] of a new export with the [encrypter] in GCM mode, with a new random nonce.
   ///
-  /// The initialization vector is stored before the cipher, both encoded in base64.
-  String encrypt(Encrypter encrypter, String text) {
-    final iv = IV.fromSecureRandom(_ivLength(encrypter));
-    final cipher = encrypter.encrypt(text, iv: iv);
+  /// The nonce is stored before the cipher, both encoded in base64.
+  static String _encrypt(Encrypter encrypter, String text) {
+    final nonce = IV.fromSecureRandom(_gcmNonceLength);
+    final cipher = encrypter.encrypt(text, iv: nonce);
 
-    return iv.base64 + cipher.base64;
+    return nonce.base64 + cipher.base64;
   }
 
   /// Decrypts the [text] with the [encrypter].
-  ///
-  /// Throws if the [text] can't be decrypted. In GCM mode, this includes any wrong password or modified [text].
-  String decrypt(Encrypter encrypter, String text) {
+  static String _decrypt(Encrypter encrypter, String text) {
+    final ivLength = (encrypter.algo as AES).mode == AESMode.gcm ? _gcmNonceLength : _cbcIvLength;
+
     // Base64 encodes each group of 3 bytes, the last one being padded, in 4 characters
-    final ivBase64Length = (_ivLength(encrypter) / 3).ceil() * 4;
+    final ivBase64Length = (ivLength / 3).ceil() * 4;
     final iv = IV.fromBase64(text.substring(0, ivBase64Length));
 
     return encrypter.decrypt64(text.substring(ivBase64Length), iv: iv);
   }
-}
 
-/// Derives a key from the [password] with PBKDF2-HMAC-SHA256, the [salt] and the number of [iterations].
-Uint8List _deriveKey(String password, Uint8List salt, int iterations) {
-  final derivator = PBKDF2KeyDerivator(HMac(SHA256Digest(), 64))
-    ..init(Pbkdf2Parameters(salt, iterations, EncryptionUtils._keyLength));
+  /// Derives a key from the [password] with PBKDF2-HMAC-SHA256, the [salt] and the number of [iterations].
+  static Key _deriveKey(String password, Uint8List salt, int iterations) {
+    final derivator = PBKDF2KeyDerivator(HMac(SHA256Digest(), 64))
+      ..init(Pbkdf2Parameters(salt, iterations, _keyLength));
 
-  return derivator.process(Uint8List.fromList(utf8.encode(password)));
+    return Key(derivator.process(utf8.encode(password)));
+  }
 }

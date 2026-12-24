@@ -98,7 +98,8 @@ class ManualBackupService {
       _fixStatus(noteAsJson);
     }
 
-    if (encrypted && context.mounted) {
+    var decryptedNotesAsJson = notesAsJson;
+    if (encrypted) {
       final password = await showAdaptiveDialog<String>(
         context: context,
         useRootNavigator: false,
@@ -113,34 +114,7 @@ class ManualBackupService {
       }
 
       try {
-        final encrypter = await EncryptionUtils().forImport(password, encryptionParameters);
-
-        for (final noteAsJsonEncrypted in notesAsJson) {
-          final noteType = NoteType.values.byNameOrNull(noteAsJsonEncrypted['type']);
-
-          // If the note type is null, it's an export from before v2.0.0 when only rich text notes were available
-          if (noteType == null) {
-            if (RichTextNote.isFleatherData(noteAsJsonEncrypted['content'] as String, encrypter)) {
-              notes.add(RichTextNote.fromJsonEncrypted(noteAsJsonEncrypted, encrypter));
-            } else {
-              logger.w(
-                'Imported an encrypted note without a type as a plain text note because its content is not fleather data',
-              );
-              notes.add(PlainTextNote.fromJsonEncrypted(noteAsJsonEncrypted, encrypter));
-            }
-          } else {
-            switch (noteType) {
-              case NoteType.plainText:
-                notes.add(PlainTextNote.fromJsonEncrypted(noteAsJsonEncrypted, encrypter));
-              case NoteType.markdown:
-                notes.add(MarkdownNote.fromJsonEncrypted(noteAsJsonEncrypted, encrypter));
-              case NoteType.richText:
-                notes.add(RichTextNote.fromJsonEncrypted(noteAsJsonEncrypted, encrypter));
-              case NoteType.checklist:
-                notes.add(ChecklistNote.fromJsonEncrypted(noteAsJsonEncrypted, encrypter));
-            }
-          }
-        }
+        decryptedNotesAsJson = await EncryptionUtils().decryptNotes(password, notesAsJson, encryptionParameters);
       } catch (exception, stackTrace) {
         logger.e(exception.toString(), exception, stackTrace);
 
@@ -150,32 +124,32 @@ class ManualBackupService {
 
         return false;
       }
-    } else {
-      for (final noteAsJson in notesAsJson) {
-        final noteType = NoteType.values.byNameOrNull(noteAsJson['type']);
+    }
 
-        // If the note type is null, it's an export from before v2.0.0 when only rich text notes were available
-        if (noteType == null) {
-          _addRichTextNote(
-            noteAsJson,
-            notes,
-            'Imported a note without a type as a plain text note because its content is not fleather data',
-          );
-        } else {
-          switch (noteType) {
-            case NoteType.plainText:
-              notes.add(PlainTextNote.fromJson(noteAsJson));
-            case NoteType.markdown:
-              notes.add(MarkdownNote.fromJson(noteAsJson));
-            case NoteType.richText:
-              _addRichTextNote(
-                noteAsJson,
-                notes,
-                'Imported a rich text note as a plain text note because its content is not fleather data',
-              );
-            case NoteType.checklist:
-              notes.add(ChecklistNote.fromJson(noteAsJson));
-          }
+    for (final noteAsJson in decryptedNotesAsJson) {
+      final noteType = NoteType.values.byNameOrNull(noteAsJson['type']);
+
+      // If the note type is null, it's an export from before v2.0.0 when only rich text notes were available
+      if (noteType == null) {
+        _addRichTextNote(
+          noteAsJson,
+          notes,
+          'Imported a note without a type as a plain text note because its content is not fleather data',
+        );
+      } else {
+        switch (noteType) {
+          case NoteType.plainText:
+            notes.add(PlainTextNote.fromJson(noteAsJson));
+          case NoteType.markdown:
+            notes.add(MarkdownNote.fromJson(noteAsJson));
+          case NoteType.richText:
+            _addRichTextNote(
+              noteAsJson,
+              notes,
+              'Imported a rich text note as a plain text note because its content is not fleather data',
+            );
+          case NoteType.checklist:
+            notes.add(ChecklistNote.fromJson(noteAsJson));
         }
       }
     }
@@ -271,13 +245,12 @@ class ManualBackupService {
     final version = SystemUtils().appVersion;
     final buildNumber = SystemUtils().buildNumber;
 
-    // Derive a new key from the password, with a new salt, for each export
-    final encryption = encrypt ? await EncryptionUtils().forExport(password!) : null;
-
-    // The notes are read from the database for this export only, so encrypting them leaves the app state unchanged
-    var notes = await _notesService.getAll();
-    if (encryption != null) {
-      notes = notes.map((note) => note.encrypted(encryption.encrypter)).toList();
+    var notesAsJson = (await _notesService.getAll()).map((note) => note.toJson()).toList();
+    Map<String, dynamic>? encryptionParameters;
+    if (encrypt) {
+      final encryptedNotes = await EncryptionUtils().encryptNotes(password!, notesAsJson);
+      notesAsJson = encryptedNotes.notes;
+      encryptionParameters = encryptedNotes.parameters;
     }
 
     final labels = await _labelsService.getAll();
@@ -288,8 +261,8 @@ class ManualBackupService {
       'version': version,
       'build_number': buildNumber,
       'encrypted': encrypt,
-      if (encryption != null) EncryptionUtils.parametersKey: encryption.parameters,
-      'notes': notes,
+      EncryptionUtils.parametersKey: ?encryptionParameters,
+      'notes': notesAsJson,
       'labels': labels,
       'preferences': preferences,
     };
