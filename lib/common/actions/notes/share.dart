@@ -47,7 +47,7 @@ Future<void> shareNotes(BuildContext context, {required List<Note> notes, bool s
   );
 }
 
-/// Shares the [notes] with the [subject], after the authentication and the choice of the format if needed.
+/// Shares the [notes] with the [subject], after the choice of the format then the authentication if needed.
 Future<void> _share(
   BuildContext context,
   List<Note> notes, {
@@ -55,18 +55,18 @@ Future<void> _share(
   required bool alreadyAuthenticated,
   required bool selectFormat,
 }) async {
+  final choice = await _choice(context, selectFormat);
+
+  // The context is unmounted if the editor was locked while the user was choosing the format
+  if (choice == null || !context.mounted) {
+    return;
+  }
+
   if (!alreadyAuthenticated && !await authenticateIfRequired(context, notes)) {
     return;
   }
 
   if (!context.mounted) {
-    return;
-  }
-
-  final choice = await _choice(context, selectFormat);
-
-  // The context is unmounted if the editor was locked while the user was choosing the format
-  if (choice == null || !context.mounted) {
     return;
   }
 

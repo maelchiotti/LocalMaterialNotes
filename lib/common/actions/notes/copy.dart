@@ -31,25 +31,25 @@ Future<void> copyNotes(BuildContext context, {required List<Note> notes, bool se
   await _copy(context, notes, alreadyAuthenticated: false, selectFormat: selectFormat);
 }
 
-/// Copies the [notes] to the clipboard, after the authentication and the choice of the format if needed.
+/// Copies the [notes] to the clipboard, after the choice of the format then the authentication if needed.
 Future<void> _copy(
   BuildContext context,
   List<Note> notes, {
   required bool alreadyAuthenticated,
   required bool selectFormat,
 }) async {
+  final format = await _format(context, selectFormat);
+
+  // The context is unmounted if the editor was locked while the user was choosing the format
+  if (format == null || !context.mounted) {
+    return;
+  }
+
   if (!alreadyAuthenticated && !await authenticateIfRequired(context, notes)) {
     return;
   }
 
   if (!context.mounted) {
-    return;
-  }
-
-  final format = await _format(context, selectFormat);
-
-  // The context is unmounted if the editor was locked while the user was choosing the format
-  if (format == null || !context.mounted) {
     return;
   }
 
