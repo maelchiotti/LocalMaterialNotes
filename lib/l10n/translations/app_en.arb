@@ -217,6 +217,10 @@
   "@settings_page_notes_tiles_content_section": {
     "description": "Title of the section regarding the content under the notes tiles settings."
   },
+  "settings_page_notes_tiles_dates_section": "Dates",
+  "@settings_page_notes_tiles_dates_section": {
+    "description": "Title of the section regarding the dates shown on the notes tiles under the notes tiles settings."
+  },
   "settings_show_tiles_background": "Background",
   "@settings_show_tiles_background": {
     "description": "Title of the setting tile to show the background of the notes tiles."
@@ -240,6 +244,38 @@
   "settings_show_note_type_icon_description": "Show the icon of the type of the note",
   "@settings_show_note_type_icon_description": {
     "description": "Description of the setting tile to show the icon of the type of the note."
+  },
+  "settings_show_created_date": "Creation date",
+  "@settings_show_created_date": {
+    "description": "Title of the setting tile to show the date when the note was created on the notes tiles."
+  },
+  "settings_show_created_date_description": "Show the date when the note was created",
+  "@settings_show_created_date_description": {
+    "description": "Description of the setting tile to show the date when the note was created on the notes tiles."
+  },
+  "settings_show_edited_date": "Modification date",
+  "@settings_show_edited_date": {
+    "description": "Title of the setting tile to show the date when the note was last edited on the notes tiles."
+  },
+  "settings_show_edited_date_description": "Show the date when the note was last edited",
+  "@settings_show_edited_date_description": {
+    "description": "Description of the setting tile to show the date when the note was last edited on the notes tiles."
+  },
+  "settings_show_archived_date": "Archiving date",
+  "@settings_show_archived_date": {
+    "description": "Title of the setting tile to show the date when the note was archived, in the archives on the notes tiles."
+  },
+  "settings_show_archived_date_description": "Show the date when the note was archived, in the archives",
+  "@settings_show_archived_date_description": {
+    "description": "Description of the setting tile to show the date when the note was archived, in the archives on the notes tiles."
+  },
+  "settings_show_deleted_date": "Deletion date",
+  "@settings_show_deleted_date": {
+    "description": "Title of the setting tile to show the date when the note was deleted, in the bin on the notes tiles."
+  },
+  "settings_show_deleted_date_description": "Show the date when the note was deleted, in the bin",
+  "@settings_show_deleted_date_description": {
+    "description": "Description of the setting tile to show the date when the note was deleted, in the bin on the notes tiles."
   },
   "settings_show_titles_only": "Titles only",
   "@settings_show_titles_only": {
@@ -523,6 +559,14 @@
   "@settings_export_json_description": {
     "description": "Description of the setting tile to manually export the notes as JSON."
   },
+  "settings_export_text": "Export as plain text",
+  "@settings_export_text": {
+    "description": "Title of the setting tile to manually export the notes as plain text."
+  },
+  "settings_export_text_description": "Immediately export all the notes to plain text files, in a ZIP archive",
+  "@settings_export_text_description": {
+    "description": "Description of the setting tile to manually export the notes as plain text."
+  },
   "settings_export_markdown": "Export as Markdown",
   "@settings_export_markdown": {
     "description": "Title of the setting tile to manually export the notes as Markdown."
@@ -576,6 +620,18 @@
   "settings_auto_export_directory_description": "Directory where to store the automatic exports",
   "@settings_auto_export_directory_description": {
     "description": "Description of the settings tile to choose the directory where to save the automatic exports."
+  },
+  "settings_auto_export_directory_default": "Application storage (default)",
+  "@settings_auto_export_directory_default": {
+    "description": "Value of the settings tile to choose the directory where to save the automatic exports, when no directory was chosen and the exports are saved in the storage of the application."
+  },
+  "settings_auto_export_directory_internal_storage": "Internal storage",
+  "@settings_auto_export_directory_internal_storage": {
+    "description": "Name of the internal storage of the device, shown before the path of the directory where to save the automatic exports."
+  },
+  "settings_auto_export_directory_external_storage": "External storage",
+  "@settings_auto_export_directory_external_storage": {
+    "description": "Name of an external storage of the device (SD card, USB drive), shown before the path of the directory where to save the automatic exports."
   },
   "settings_security": "Security",
   "@settings_security": {
@@ -1139,6 +1195,30 @@
   "@action_share": {
     "description": "Swipe or menu action to share a note."
   },
+  "note_format_copy_as": "Copy as",
+  "@note_format_copy_as": {
+    "description": "Title of the sheet to choose the format in which the note is copied."
+  },
+  "note_format_share_as": "Share as",
+  "@note_format_share_as": {
+    "description": "Title of the sheet to choose the format in which the note is shared, as text or as a file."
+  },
+  "note_format_text": "Plain text",
+  "@note_format_text": {
+    "description": "Format in which a note is copied, shared or exported: its title and its content without formatting."
+  },
+  "note_format_markdown": "Markdown",
+  "@note_format_markdown": {
+    "description": "Format in which a note is copied, shared or exported: its title and its content with the Markdown formatting."
+  },
+  "note_format_text_file": "Plain text file",
+  "@note_format_text_file": {
+    "description": "Format in which a note is shared: a .txt file with its title and its content without formatting."
+  },
+  "note_format_markdown_file": "Markdown file",
+  "@note_format_markdown_file": {
+    "description": "Format in which a note is shared: a .md file with its title and its content with the Markdown formatting."
+  },
   "action_share_subject": "{count} {count, plural, one{note} other{notes}} shared from Material Notes",
   "@action_share_subject": {
     "description": "Subject of the text that is shared when multiple notes are shared at the same time.",
@@ -1176,6 +1256,14 @@
   "about_last_edited": "Last edited",
   "@about_last_edited": {
     "description": "Date when the note was edited for the last time."
+  },
+  "about_archived": "Archived",
+  "@about_archived": {
+    "description": "Date when the note was archived."
+  },
+  "about_deleted": "Deleted",
+  "@about_deleted": {
+    "description": "Date when the note was deleted."
   },
   "about_type": "Type",
   "@about_type": {
@@ -1339,6 +1427,10 @@
       }
     }
   },
+  "snack_bar_share_empty": "There is nothing to share.",
+  "@snack_bar_share_empty": {
+    "description": "Snack bar informing that the notes cannot be shared as text because they have no title and no content."
+  },
   "snack_bar_import_success": "The backup was successfully imported.",
   "@snack_bar_import_success": {
     "description": "Snack bar informing that the backup was successfully imported."
@@ -1346,6 +1438,14 @@
   "snack_bar_export_success": "The backup were successfully exported.",
   "@snack_bar_export_success": {
     "description": "Snack bar informing that the backup was successfully manually exported."
+  },
+  "snack_bar_auto_export_failed": "The automatic export could not be performed. Check its directory and its encryption password in the backup settings.",
+  "@snack_bar_auto_export_failed": {
+    "description": "Snack bar shown at startup when the automatic export was needed but could not be performed."
+  },
+  "snack_bar_export_not_performed": "The backup was not exported because it was cancelled or could not be performed.",
+  "@snack_bar_export_not_performed": {
+    "description": "Snack bar informing that the backup was not manually exported, because the user cancelled it or it failed."
   },
   "snack_bar_logs_copied": "The logs were copied to your clipboard.",
   "@snack_bar_logs_copied": {

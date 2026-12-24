@@ -20,6 +20,7 @@ class ChecklistNote extends Note {
     super.locked,
     required super.createdTime,
     required super.editedTime,
+    super.archivedTime,
     super.deletedTime,
     required super.title,
     super.type = NoteType.checklist,
@@ -102,7 +103,7 @@ class ChecklistNote extends Note {
       final checked = checkboxes[index];
       final text = texts[index];
 
-      plainText.writeln('${checked ? '[x]' : '[ ]'} $text');
+      plainText.writeln('- ${checked ? '[x]' : '[ ]'} $text');
     }
 
     return plainText.toString();

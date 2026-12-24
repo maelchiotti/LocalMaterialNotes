@@ -9,7 +9,6 @@ import '../../constants/constants.dart';
 import '../../dialogs/confirmation_dialog.dart';
 import '../../extensions/build_context_extension.dart';
 import '../../ui/snack_bar_utils.dart';
-import 'archive.dart';
 import 'restore.dart';
 import 'select.dart';
 
@@ -40,6 +39,7 @@ Future<bool> deleteNote(
   currentNoteNotifier.value = null;
 
   final wasArchived = note.archived;
+  final archivedTimes = {note: note.archivedTime};
 
   final succeeded = await ref.read(notesProvider(status: note.status, label: currentLabelFilter).notifier).setDeleted([
     note,
@@ -50,7 +50,7 @@ Future<bool> deleteNote(
       context,
       text: context.l.snack_bar_deleted(1),
       onCancel: (globalRef) async => wasArchived
-          ? await archiveNote(rootNavigatorKey.currentContext!, globalRef, note: note, cancel: false)
+          ? await _restoreArchivedNotes(globalRef, [note], archivedTimes)
           : await restoreNote(rootNavigatorKey.currentContext!, globalRef, note: note, cancel: false),
     );
   }
@@ -62,6 +62,11 @@ Future<bool> deleteNote(
 ///
 /// Returns `true` if the [notes] were deleted, `false` otherwise.
 Future<bool> deleteNotes(BuildContext context, WidgetRef ref, {required List<Note> notes, bool cancel = true}) async {
+  // The selection can be empty, as unselecting all the notes doesn't exit the selection mode
+  if (notes.isEmpty) {
+    return false;
+  }
+
   if (!await askForConfirmation(
     context,
     context.l.dialog_delete,
@@ -71,25 +76,40 @@ Future<bool> deleteNotes(BuildContext context, WidgetRef ref, {required List<Not
     return false;
   }
 
-  final wereArchived = notes.first.archived;
+  // Deleting the notes changes their status and clears their archiving time
+  final notesStatus = notes.first.status;
+  final archivedTimes = {for (final note in notes) note: note.archivedTime};
 
   final succeeded = await ref
-      .read(notesProvider(status: notes.first.status, label: currentLabelFilter).notifier)
+      .read(notesProvider(status: notesStatus, label: currentLabelFilter).notifier)
       .setDeleted(notes, true);
 
   if (context.mounted) {
-    exitNotesSelectionMode(context, ref, notesStatus: notes.first.status);
+    exitNotesSelectionMode(context, ref, notesStatus: notesStatus);
   }
 
   if (succeeded && cancel && context.mounted) {
     SnackBarUtils().show(
       context,
       text: context.l.snack_bar_deleted(notes.length),
-      onCancel: (globalRef) async => wereArchived
-          ? await archiveNotes(rootNavigatorKey.currentContext!, globalRef, notes: notes, cancel: false)
+      onCancel: (globalRef) async => notesStatus == NoteStatus.archived
+          ? await _restoreArchivedNotes(globalRef, notes, archivedTimes)
           : await restoreNotes(rootNavigatorKey.currentContext!, globalRef, notes: notes, cancel: false),
     );
   }
+
+  return succeeded;
+}
+
+/// Moves the deleted [notes] back to the archives with their previous [archivedTimes], to cancel their deletion.
+///
+/// Doesn't ask for a confirmation. Exits the selection mode, as reloading the notes unselects them.
+Future<bool> _restoreArchivedNotes(WidgetRef ref, List<Note> notes, Map<Note, DateTime?> archivedTimes) async {
+  final succeeded = await ref
+      .read(notesProvider(status: NoteStatus.deleted).notifier)
+      .setArchived(notes, true, archivedTimes: archivedTimes);
+
+  isNotesSelectionModeNotifier.value = false;
 
   return succeeded;
 }

@@ -66,7 +66,8 @@ class Notes extends _$Notes {
     }
 
     final notes = (state.value ?? []);
-    if (editedNote.deleted) {
+    // The status of the note can change while it is being saved
+    if (editedNote.status != status) {
       notes.remove(editedNote);
     } else {
       notes.addOrUpdate(editedNote);
@@ -190,8 +191,12 @@ class Notes extends _$Notes {
   }
 
   /// Sets whether the [notesToSet] are archived to [archived] in the database.
-  Future<bool> setArchived(List<Note> notesToSet, bool archived) async {
-    _checkStatus([NoteStatus.available, NoteStatus.archived]);
+  ///
+  /// If they are deleted, they are also restored from the bin.
+  ///
+  /// When undoing an action on archived notes, [archivedTimes] holds their previous archiving times to restore.
+  Future<bool> setArchived(List<Note> notesToSet, bool archived, {Map<Note, DateTime?>? archivedTimes}) async {
+    _checkStatus([NoteStatus.available, NoteStatus.archived, NoteStatus.deleted]);
 
     // Ignore empty notes (in a copy, to leave the list of the caller unchanged)
     notesToSet = notesToSet.where((note) => !note.isEmpty).toList();
@@ -199,7 +204,13 @@ class Notes extends _$Notes {
     for (final note in notesToSet) {
       note.pinned = false;
       note.deleted = false;
+      note.deletedTime = null;
       note.archived = archived;
+      if (!archived) {
+        note.archivedTime = null;
+      } else {
+        note.archivedTime = archivedTimes != null ? archivedTimes[note] : DateTime.timestamp();
+      }
     }
 
     try {
@@ -227,6 +238,7 @@ class Notes extends _$Notes {
     for (final note in notesToSet) {
       note.pinned = false;
       note.archived = false;
+      note.archivedTime = null;
       note.deleted = deleted;
       note.deletedTime = deleted ? DateTime.timestamp() : null;
     }

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:isar_community/isar.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:substring_highlight/substring_highlight.dart';
 
 import '../../../models/note/note.dart';
@@ -17,7 +18,9 @@ import '../../actions/notes/select.dart';
 import '../../constants/paddings.dart';
 import '../../constants/sizes.dart';
 import '../../enums/swipe_direction.dart';
+import '../../extensions/build_context_extension.dart';
 import '../../extensions/color_extension.dart';
+import '../../extensions/date_time_extensions.dart';
 import '../../preferences/enums/layout.dart';
 import '../../preferences/enums/swipe_actions/archived_swipe_action.dart';
 import '../../preferences/enums/swipe_actions/available_swipe_action.dart';
@@ -233,6 +236,50 @@ class _NoteTileState extends ConsumerState<NoteTile> {
     return '…${preview.substring(start)}';
   }
 
+  /// Returns the dates to show on the tile, with their icon and label, depending on the settings and the status of the note.
+  List<({IconData icon, String label, DateTime date})> getDates() {
+    final note = widget.note;
+
+    return [
+      if (PreferenceKey.showCreatedDateOnNoteTile.preferenceOrDefault)
+        (icon: Symbols.calendar_add_on, label: context.l.about_created, date: note.createdTime),
+      if (PreferenceKey.showEditedDateOnNoteTile.preferenceOrDefault)
+        (icon: Icons.edit_calendar, label: context.l.about_last_edited, date: note.editedTime),
+      if (PreferenceKey.showArchivedDateOnNoteTile.preferenceOrDefault &&
+          note.status == NoteStatus.archived &&
+          note.archivedTime != null)
+        (icon: Icons.archive, label: context.l.about_archived, date: note.archivedTime!),
+      if (PreferenceKey.showDeletedDateOnNoteTile.preferenceOrDefault &&
+          note.status == NoteStatus.deleted &&
+          note.deletedTime != null)
+        (icon: Icons.delete, label: context.l.about_deleted, date: note.deletedTime!),
+    ];
+  }
+
+  /// Builds the [dates] of the note with the [style], on several lines if they don't fit on one.
+  Widget buildDates(List<({IconData icon, String label, DateTime date})> dates, TextStyle style) {
+    final iconSize = (style.fontSize ?? 12) + 2;
+
+    return Wrap(
+      spacing: 8,
+      children: [
+        for (final date in dates)
+          Text.rich(
+            TextSpan(
+              children: [
+                WidgetSpan(
+                  alignment: PlaceholderAlignment.middle,
+                  child: Icon(date.icon, size: iconSize, color: style.color, semanticLabel: date.label),
+                ),
+                TextSpan(text: ' ${date.date.yMMMd(context)}'),
+              ],
+            ),
+            style: style,
+          ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final showTitlesOnly = PreferenceKey.showTitlesOnly.preferenceOrDefault;
@@ -253,6 +300,8 @@ class _NoteTileState extends ConsumerState<NoteTile> {
 
     // The words searched, split like the search does
     final searchWords = widget.search == null ? const <String>[] : Isar.splitWords(widget.search!.toLowerCase());
+
+    final dates = getDates();
 
     // Never show the content of a note that is locked or has a locked label (checked first to skip decoding its preview)
     final requiresAuthentication = widget.note.requiresAuthentication;
@@ -277,6 +326,8 @@ class _NoteTileState extends ConsumerState<NoteTile> {
       color: disableSubduedNoteContentPreview ? null : bodyMediumTextTheme.color?.subdued,
     );
     contentStyle ??= TextStyle();
+    final bodySmallTextTheme = Theme.of(context).textTheme.bodySmall;
+    final datesStyle = bodySmallTextTheme?.copyWith(color: bodySmallTextTheme.color?.subdued) ?? TextStyle();
     final contentStyleHighlighted = contentStyle.copyWith(
       color: Theme.of(context).colorScheme.primary,
       fontWeight: FontWeight.bold,
@@ -336,6 +387,9 @@ class _NoteTileState extends ConsumerState<NoteTile> {
                                     overflow: TextOverflow.ellipsis,
                                     style: contentStyle,
                                   ),
+
+                          // Dates
+                          if (dates.isNotEmpty) ...[Gap(4), buildDates(dates, datesStyle)],
 
                           if (enableLabels && showLabelsListOnNoteTile) ...[
                             Gap(4),
