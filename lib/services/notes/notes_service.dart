@@ -6,6 +6,7 @@ import '../../common/constants/constants.dart';
 import '../../common/constants/environment.dart';
 import '../../common/constants/labels.dart';
 import '../../common/constants/notes.dart';
+import '../../common/preferences/enums/sort_method.dart';
 import '../../common/preferences/preference_key.dart';
 import '../../models/label/label.dart';
 import '../../models/note/note.dart';
@@ -146,11 +147,15 @@ class NotesService {
   /// The maximum number of notes returned by a search because of their content (all the title matches are returned).
   static const searchLimit = 50;
 
+  /// The minimum number of characters of a search to look in the content of the notes, and not only in their title.
+  static const contentSearchMinimumLength = 2;
+
   /// Returns the notes with the [notesStatus] that match the [search]: all the title matches, then at most
   /// [searchLimit] content matches.
   ///
   /// A note matches when each word of the [search] starts a word of its title, or is contained in its content (except
-  /// for the notes that require an authentication). The notes whose title matches come first.
+  /// for the notes that require an authentication). The notes whose title matches come first. The content is only
+  /// searched if the [search] has at least [contentSearchMinimumLength] characters.
   ///
   /// If [label] is set, the search should be performed on the notes that have that label.
   ///
@@ -171,7 +176,9 @@ class NotesService {
       label: label,
       lockNote: PreferenceKey.lockNote.preferenceOrDefault,
       lockLabel: PreferenceKey.lockLabel.preferenceOrDefault,
-      limit: searchLimit,
+      sortMethod: SortMethod.fromPreference(),
+      sortAscending: PreferenceKey.sortAscending.preferenceOrDefault,
+      contentLimit: search.trim().length < contentSearchMinimumLength ? 0 : searchLimit,
     );
 
     final results = await searchNotesInIsolate(parameters);

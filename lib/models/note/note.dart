@@ -196,9 +196,17 @@ sealed class Note implements Comparable<Note> {
   ///   2. The sort method chosen by the user.
   @override
   int compareTo(Note other) {
-    final sortMethod = SortMethod.fromPreference();
-    final sortAscending = PreferenceKey.sortAscending.preferenceOrDefault;
+    return compareWith(
+      other,
+      sortMethod: SortMethod.fromPreference(),
+      sortAscending: PreferenceKey.sortAscending.preferenceOrDefault,
+    );
+  }
 
+  /// Compares this note to the [other] one with the [sortMethod] and [sortAscending].
+  ///
+  /// Doesn't read the preferences, so that it can be used in an isolate.
+  int compareWith(Note other, {required SortMethod sortMethod, required bool sortAscending}) {
     if (pinned && !other.pinned) {
       return -1;
     } else if (!pinned && other.pinned) {

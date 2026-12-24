@@ -1,4 +1,3 @@
-import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
@@ -11,6 +10,7 @@ import '../../../../providers/notes/notes_provider.dart';
 import '../../../../providers/notifiers/notifiers.dart';
 import '../../../../providers/preferences/preferences_provider.dart';
 import '../../../../services/notes/notes_service.dart';
+import '../../../constants/constants.dart';
 import '../../../extensions/build_context_extension.dart';
 import '../../../preferences/enums/layout.dart';
 import '../../../preferences/enums/sort_method.dart';
@@ -21,9 +21,6 @@ import '../../../widgets/placeholders/empty_placeholder.dart';
 
 /// How long the search waits for the user to stop typing.
 const _searchDebounce = Duration(milliseconds: 300);
-
-/// The minimum number of characters of a search.
-const _searchMinimumLength = 2;
 
 /// The number of searches started, to skip the outdated ones.
 var _searchGeneration = 0;
@@ -109,9 +106,9 @@ class NotesAppBar extends ConsumerWidget {
 
   /// Searches for the notes that match the [search].
   ///
-  /// The search waits for the user to stop typing for [_searchDebounce] and needs at least [_searchMinimumLength]
-  /// characters. If a newer search starts meanwhile, the results of the newer one are returned instead, so that the
-  /// results of an outdated search never replace the ones of the current text.
+  /// The search waits for the user to stop typing for [_searchDebounce]. If a newer search starts meanwhile, the
+  /// results of the newer one are returned instead, so that the results of an outdated search never replace the ones of
+  /// the current text.
   Future<List<NoteTile>> searchNotes(String? search) async {
     final generation = ++_searchGeneration;
     final searchFuture = _search(search, generation);
@@ -129,7 +126,7 @@ class NotesAppBar extends ConsumerWidget {
 
   /// Performs the search of the [search] if it's still the latest one (its [generation]) after the debounce.
   Future<List<NoteTile>> _search(String? search, int generation) async {
-    if (search == null || search.trim().length < _searchMinimumLength) {
+    if (search == null || search.trim().isEmpty) {
       return [];
     }
 
@@ -139,9 +136,15 @@ class NotesAppBar extends ConsumerWidget {
       return [];
     }
 
-    final notes = await NotesService().search(search, notesStatus, currentLabelFilter?.name);
+    try {
+      final notes = await NotesService().search(search, notesStatus, currentLabelFilter?.name);
 
-    return notes.mapIndexed((index, note) => NoteTile(note: note, search: search)).toList();
+      return notes.map((note) => NoteTile(note: note, search: search)).toList();
+    } catch (exception, stackTrace) {
+      logger.e(exception.toString(), exception, stackTrace);
+
+      return [];
+    }
   }
 
   /// Returns the child of the widget.
