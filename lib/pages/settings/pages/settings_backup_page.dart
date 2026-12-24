@@ -125,7 +125,9 @@ class _SettingsBackupPageState extends ConsumerState<SettingsBackupPage> {
   Future<void> toggleEnableAutoExport(bool toggled) async {
     await PreferenceKey.enableAutoExport.set(toggled);
 
-    setState(() {});
+    if (mounted) {
+      setState(() {});
+    }
 
     if (!toggled) {
       await PreferenceKey.lastAutoExportDate.remove();
