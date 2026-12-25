@@ -1,0 +1,14 @@
+ADDED
+- Search in the content of the notes
+- Copy, share and export as plain text or Markdown
+- Dates on the notes tiles
+- Check and reorder checklist items while reading
+
+CHANGED
+- Backup passwords of any length and stronger encryption (older versions cannot import it)
+- Long checklist lines wrap
+
+FIXED
+- Notes or changes lost in the editor
+- Outdated lists of labels showing locked notes
+- Undo, selection and export issues

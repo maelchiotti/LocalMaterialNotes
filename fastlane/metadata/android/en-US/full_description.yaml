@@ -17,7 +17,7 @@ full_description: |
       <b>Organize</b>
   </p>
   <ul>
-      <li>Search though your notes</li>
+      <li>Search though the titles and contents of your notes</li>
       <li>Sort your notes by date or title, in ascending or descending order</li>
       <li>Display your notes in a list or a grid view</li>
       <li>Pin and archive your notes</li>
@@ -38,9 +38,9 @@ full_description: |
   </p>
   <ul>
       <li>Share text from other applications to add it directly to a note</li>
-      <li>Share your notes as text</li>
+      <li>Copy and share your notes as plain text or Markdown</li>
       <li>Export your notes as JSON, manually or automatically, and import them back</li>
-      <li>Export your notes as Markdown</li>
+      <li>Export your notes as plain text or Markdown</li>
   </ul>
 
   <p>
