@@ -4,7 +4,7 @@ repository: https://github.com/maelchiotti/LocalMaterialNotes
 
 publish_to: none
 
-version: 2.3.0+39
+version: 2.4.0+40
 
 environment:
   sdk: ^3.13.0

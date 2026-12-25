@@ -55,7 +55,7 @@ Simple, local, material design notes.
 
 ### Organize
 
-- Search though your notes
+- Search through the titles and contents of your notes
 - Sort your notes by date or title, in ascending or descending order
 - Display your notes in a list or a grid view
 - Pin and archive your notes
@@ -70,14 +70,14 @@ Simple, local, material design notes.
 ### Share & backup
 
 - Share text from other applications to add it directly to a note
-- Share your notes as text
+- Copy and share your notes as plain text or Markdown
 - Export your notes as JSON, manually or automatically, and import them back
-- Export your notes as Markdown
+- Export your notes as plain text or Markdown
 
 ### Protect
 
 - Never worry about how your data is handled: it cannot leave your device as the application doesn't have any internet permissions
-- Lock the application, a specific notes, or all notes with a specific tag
+- Lock the application, a specific note, or all notes with a specific tag
 - Encrypt your JSON exports
 
 ### Customize

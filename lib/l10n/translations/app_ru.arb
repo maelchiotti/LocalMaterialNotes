@@ -1021,10 +1021,6 @@
   "@dialog_export_encryption_switch": {
     "description": "Text for the switch to toggle the encryption of the export in the dialog to manually or automatically exporting the notes as JSON."
   },
-  "dialog_export_encryption_description": "Заметки будут зашифрованы паролем. Пароль должен быть сгенерирован случайным образом, длиной в 32 символа (должен содержать минимум 1 строчную букву, 1 заглавную букву, 1 цифру и 1 специальный символ) и храниться в надежном месте.",
-  "@dialog_export_encryption_description": {
-    "description": "Description for the encryption feature when the switch to toggle the encryption of the export is enabled."
-  },
   "dialog_export_encryption_secondary_description_auto": "Этот пароль будет использован для всех автоматических экспортов заметок.",
   "@dialog_export_encryption_secondary_description_auto": {
     "description": "Secondary description for the encryption feature in the case of an automatic export."

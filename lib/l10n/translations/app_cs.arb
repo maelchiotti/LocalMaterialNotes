@@ -969,10 +969,6 @@
   "@dialog_export_encryption_switch": {
     "description": "Text for the switch to toggle the encryption of the export in the dialog to manually or automatically exporting the notes as JSON."
   },
-  "dialog_export_encryption_description": "Název a obsah poznámek bude šifrován pomocí vašeho hesla. Mělo by být náhodně vygenerované, přesně 32 znaků dlouhé, silné (alespoň 1 malé písmeno, 1 velké písmeno, 1 číslo a 1 speciální znak) a bezpečně uložené.",
-  "@dialog_export_encryption_description": {
-    "description": "Description for the encryption feature when the switch to toggle the encryption of the export is enabled."
-  },
   "dialog_export_encryption_secondary_description_auto": "Toto heslo bude použito pro všechny budoucí automatické exporty.",
   "@dialog_export_encryption_secondary_description_auto": {
     "description": "Secondary description for the encryption feature in the case of an automatic export."
