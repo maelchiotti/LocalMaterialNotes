@@ -217,6 +217,10 @@
   "@settings_page_notes_tiles_content_section": {
     "description": "Title of the section regarding the content under the notes tiles settings."
   },
+  "settings_page_notes_tiles_dates_section": "Dates",
+  "@settings_page_notes_tiles_dates_section": {
+    "description": "Title of the section regarding the dates shown on the notes tiles under the notes tiles settings."
+  },
   "settings_show_tiles_background": "Fond",
   "@settings_show_tiles_background": {
     "description": "Title of the setting tile to show the background of the notes tiles."
@@ -240,6 +244,38 @@
   "settings_show_note_type_icon_description": "Afficher l’icône du type de la note",
   "@settings_show_note_type_icon_description": {
     "description": "Description of the setting tile to show the icon of the type of the note."
+  },
+  "settings_show_created_date": "Date de création",
+  "@settings_show_created_date": {
+    "description": "Title of the setting tile to show the date when the note was created on the notes tiles."
+  },
+  "settings_show_created_date_description": "Afficher la date de création de la note",
+  "@settings_show_created_date_description": {
+    "description": "Description of the setting tile to show the date when the note was created on the notes tiles."
+  },
+  "settings_show_edited_date": "Date de modification",
+  "@settings_show_edited_date": {
+    "description": "Title of the setting tile to show the date when the note was last edited on the notes tiles."
+  },
+  "settings_show_edited_date_description": "Afficher la date de la dernière modification de la note",
+  "@settings_show_edited_date_description": {
+    "description": "Description of the setting tile to show the date when the note was last edited on the notes tiles."
+  },
+  "settings_show_archived_date": "Date d’archivage",
+  "@settings_show_archived_date": {
+    "description": "Title of the setting tile to show the date when the note was archived, in the archives on the notes tiles."
+  },
+  "settings_show_archived_date_description": "Afficher la date à laquelle la note a été archivée, dans les archives",
+  "@settings_show_archived_date_description": {
+    "description": "Description of the setting tile to show the date when the note was archived, in the archives on the notes tiles."
+  },
+  "settings_show_deleted_date": "Date de suppression",
+  "@settings_show_deleted_date": {
+    "description": "Title of the setting tile to show the date when the note was deleted, in the bin on the notes tiles."
+  },
+  "settings_show_deleted_date_description": "Afficher la date à laquelle la note a été supprimée, dans la corbeille",
+  "@settings_show_deleted_date_description": {
+    "description": "Description of the setting tile to show the date when the note was deleted, in the bin on the notes tiles."
   },
   "settings_show_titles_only": "Titres uniquement",
   "@settings_show_titles_only": {
@@ -499,6 +535,10 @@
   "@settings_backup_description": {
     "description": "Description of the backup settings page."
   },
+  "settings_backup_running": "Une sauvegarde est en cours d’importation ou d’exportation…",
+  "@settings_backup_running": {
+    "description": "Text shown at the top of the backup settings page, under a progress bar, while an import or an export (manual or automatic) is running."
+  },
   "settings_backup_import": "Importer",
   "@settings_backup_import": {
     "description": "Title of the settings section regarding the import of a backup."
@@ -522,6 +562,14 @@
   "settings_export_json_description": "Exporter immédiatement toutes les notes, étiquettes et paramètres vers un fichier JSON qui peut être réimporté",
   "@settings_export_json_description": {
     "description": "Description of the setting tile to manually export the notes as JSON."
+  },
+  "settings_export_text": "Exporter en texte brut",
+  "@settings_export_text": {
+    "description": "Title of the setting tile to manually export the notes as plain text."
+  },
+  "settings_export_text_description": "Exporter immédiatement toutes les notes vers des fichiers en texte brut, dans une archive ZIP",
+  "@settings_export_text_description": {
+    "description": "Description of the setting tile to manually export the notes as plain text."
   },
   "settings_export_markdown": "Exporter en Markdown",
   "@settings_export_markdown": {
@@ -1047,9 +1095,9 @@
   "@dialog_export_encryption_switch": {
     "description": "Text for the switch to toggle the encryption of the export in the dialog to manually or automatically exporting the notes as JSON."
   },
-  "dialog_export_encryption_description": "Le titre et le contenu des notes seront chiffrés à l’aide de votre mot de passe. Il devrait être généré de façon aléatoire, d’exactement 32 caractères de long, fort (au moins 1 minuscule, 1 majuscule, 1 chiffre et 1 caractère spécial) et stocké de manière sécurisée.",
-  "@dialog_export_encryption_description": {
-    "description": "Description for the encryption feature when the switch to toggle the encryption of the export is enabled."
+  "dialog_export_encryption_description_password": "Le titre et le contenu des notes seront chiffrés à l’aide de votre mot de passe. Il devrait être généré de façon aléatoire, d’au moins 12 caractères de long, fort (au moins 1 minuscule, 1 majuscule, 1 chiffre et 1 caractère spécial) et stocké de manière sécurisée.",
+  "@dialog_export_encryption_description_password": {
+    "description": "Description for the encryption feature when the switch to toggle the encryption of the export is enabled, with the rules of the password."
   },
   "dialog_export_encryption_secondary_description_auto": "Ce mot de passe sera utilisé pour tous les futurs exports automatiques.",
   "@dialog_export_encryption_secondary_description_auto": {
@@ -1151,6 +1199,30 @@
   "@action_share": {
     "description": "Swipe or menu action to share a note."
   },
+  "note_format_copy_as": "Copier en tant que",
+  "@note_format_copy_as": {
+    "description": "Title of the sheet to choose the format in which the note is copied."
+  },
+  "note_format_share_as": "Partager en tant que",
+  "@note_format_share_as": {
+    "description": "Title of the sheet to choose the format in which the note is shared, as text or as a file."
+  },
+  "note_format_text": "Texte brut",
+  "@note_format_text": {
+    "description": "Format in which a note is copied, shared or exported: its title and its content without formatting."
+  },
+  "note_format_markdown": "Markdown",
+  "@note_format_markdown": {
+    "description": "Format in which a note is copied, shared or exported: its title and its content with the Markdown formatting."
+  },
+  "note_format_text_file": "Fichier texte brut",
+  "@note_format_text_file": {
+    "description": "Format in which a note is shared: a .txt file with its title and its content without formatting."
+  },
+  "note_format_markdown_file": "Fichier Markdown",
+  "@note_format_markdown_file": {
+    "description": "Format in which a note is shared: a .md file with its title and its content with the Markdown formatting."
+  },
   "action_share_subject": "{count} {count, plural, one{note partagée} other{notes partagées}} à partir de Material Notes",
   "@action_share_subject": {
     "description": "Subject of the text that is shared when multiple notes are shared at the same time.",
@@ -1188,6 +1260,14 @@
   "about_last_edited": "Dernière modification",
   "@about_last_edited": {
     "description": "Date when the note was edited for the last time."
+  },
+  "about_archived": "Archivé",
+  "@about_archived": {
+    "description": "Date when the note was archived."
+  },
+  "about_deleted": "Supprimé",
+  "@about_deleted": {
+    "description": "Date when the note was deleted."
   },
   "about_type": "Type",
   "@about_type": {
@@ -1341,6 +1421,10 @@
       }
     }
   },
+  "snack_bar_change_not_saved": "Les modifications n’ont pas pu être sauvegardées.",
+  "@snack_bar_change_not_saved": {
+    "description": "Snack bar informing that a change of notes (edit, pin, lock, archive, unarchive, delete or restore) failed because it could not be saved."
+  },
   "snack_bar_copied": "Contenu {count, plural, one{de la note} other{des notes}} copié dans le presse-papiers.",
   "@snack_bar_copied": {
     "description": "Snack bar informing that the content of the note was copied to clipboard.",
@@ -1350,6 +1434,10 @@
         "type": "int"
       }
     }
+  },
+  "snack_bar_share_empty": "Il n’y a rien à partager.",
+  "@snack_bar_share_empty": {
+    "description": "Snack bar informing that the notes cannot be shared as text because they have no title and no content."
   },
   "snack_bar_import_success": "La sauvegarde a été importée avec succès.",
   "@snack_bar_import_success": {

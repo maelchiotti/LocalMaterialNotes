@@ -41,7 +41,7 @@
   "@error_widget_button_copy_logs": {
     "description": "Title of the button to copy the logs to the clipboard on the error widget."
   },
-  "error_widget_button_export_logs": "Günlüğü indir",
+  "error_widget_button_export_logs": "Günlükleri dışa aktar",
   "@error_widget_button_export_logs": {
     "description": "Title of the button to export the logs in a text file on the error widget."
   },
@@ -141,7 +141,7 @@
   "@settings_language": {
     "description": "Title of the language setting tile."
   },
-  "settings_language_contribute": "Bağış yap",
+  "settings_language_contribute": "Katkıda bulun",
   "@settings_language_contribute": {
     "description": "Button to contribute to the localizations, shown on the language setting tile."
   },
@@ -209,6 +209,14 @@
   "@settings_page_notes_tiles_description": {
     "description": "Description of the notes tiles settings page."
   },
+  "settings_page_notes_tiles_appearance_section": "Görünüm",
+  "@settings_page_notes_tiles_appearance_section": {
+    "description": "Title of the section regarding the appearance under the notes tiles settings."
+  },
+  "settings_page_notes_tiles_content_section": "İçerik",
+  "@settings_page_notes_tiles_content_section": {
+    "description": "Title of the section regarding the content under the notes tiles settings."
+  },
   "settings_show_tiles_background": "Arkaplan",
   "@settings_show_tiles_background": {
     "description": "Title of the setting tile to show the background of the notes tiles."
@@ -224,6 +232,14 @@
   "settings_show_separators_description": "Not kutucukları arasında bir ayırıcı göster",
   "@settings_show_separators_description": {
     "description": "Description of the setting tile to show the separators between the notes tiles."
+  },
+  "settings_show_note_type_icon": "Tür simgesini göster",
+  "@settings_show_note_type_icon": {
+    "description": "Title of the setting tile to show the icon of the type of the note."
+  },
+  "settings_show_note_type_icon_description": "Notun türünü belirten simgeyi göster",
+  "@settings_show_note_type_icon_description": {
+    "description": "Description of the setting tile to show the icon of the type of the note."
   },
   "settings_show_titles_only": "Sadece başlıklar",
   "@settings_show_titles_only": {
@@ -241,9 +257,21 @@
   "@settings_show_titles_only_disable_in_search_view_description": {
     "description": "Description of the setting tile to disable only showing the titles of the notes in the search view."
   },
+  "settings_content_preview_max_lines": "En fazla önizleme satırı",
+  "@settings_content_preview_max_lines": {
+    "description": "Title of the setting tile to choose the maximum number of content preview lines to show."
+  },
+  "settings_content_preview_max_lines_description": "İçerik önizlemesinde gösterilecek en fazla satır sayısı",
+  "@settings_content_preview_max_lines_description": {
+    "description": "Description of the setting tile to choose the maximum number of content preview lines to show."
+  },
   "settings_behavior": "Davranış",
   "@settings_behavior": {
     "description": "Title of the settings page regarding the application's behavior."
+  },
+  "settings_behavior_description": "Onaylar, kaydırma eylemleri",
+  "@settings_behavior_description": {
+    "description": "Description of the behavior settings page."
   },
   "settings_behavior_application": "Uygulama",
   "@settings_behavior_application": {
@@ -269,9 +297,35 @@
   "@settings_confirmations_title_all": {
     "description": "Value of the setting to always show a confirmation dialog when performing an action on a note."
   },
+  "settings_auto_remove_from_bin_title": "Çöp kutusundan otomatik sil",
+  "@settings_auto_remove_from_bin_title": {
+    "description": "Title of the setting tile to automatically remove notes from the bin after a certain delay."
+  },
+  "settings_auto_remove_from_bin_description": "Çöp kutusundaki notları otomatik olarak sil",
+  "@settings_auto_remove_from_bin_description": {
+    "description": "Description of the setting tile to automatically remove notes from the bin after a certain delay."
+  },
+  "settings_auto_remove_from_bin_value": "{delay, select, 7{1 hafta sonra} 14{2 hafta sonra} 30{1 ay sonra} 90{3 ay sonra} 180{6 ay sonra} 365{1 yıl sonra} other{Asla}}",
+  "@settings_auto_remove_from_bin_value": {
+    "description": "Value of the setting tile to choose after which amount of time the application/note/label locks itself after the application was moved to the background.",
+    "placeholders": {
+      "delay": {
+        "type": "String",
+        "description": "Delay in days."
+      }
+    }
+  },
   "settings_behavior_swipe_actions": "Kaydırma işlemleri",
   "@settings_behavior_swipe_actions": {
     "description": "Title of the section regarding the swipe actions on the notes tiles under the behavior settings."
+  },
+  "settings_behavior_swipe_actions_archives": "Kaydırma eylemleri (arşiv)",
+  "@settings_behavior_swipe_actions_archives": {
+    "description": "Title of the section regarding the swipe actions on the notes tiles in the archives under the behavior settings."
+  },
+  "settings_behavior_swipe_actions_bin": "Kaydırma eylemleri (çöp kutusu)",
+  "@settings_behavior_swipe_actions_bin": {
+    "description": "Title of the section regarding the swipe actions on the notes tiles in the bin under the behavior settings."
   },
   "settings_swipe_action_right": "Sağa kaydırma eylemi",
   "@settings_swipe_action_right": {
@@ -281,6 +335,10 @@
   "@settings_swipe_action_right_description": {
     "description": "Description of the setting tile to choose which action to trigger when a right swipe is performed on a note tile."
   },
+  "settings_bin_swipe_action_right_description": "Çöp kutusundaki bir not sağa kaydırıldığında yapılacak işlem",
+  "@settings_bin_swipe_action_right_description": {
+    "description": "Description of the setting tile to choose which action to trigger when a right swipe is performed on a note tile in the bin."
+  },
   "settings_swipe_action_left": "Sola kaydırma eylemi",
   "@settings_swipe_action_left": {
     "description": "Title of the setting tile to choose which action to trigger when a left swipe is performed on a note tile."
@@ -289,9 +347,45 @@
   "@settings_swipe_action_left_description": {
     "description": "Description of the setting tile to choose which action to trigger when a left swipe is performed on a note tile."
   },
-  "settings_editor": "Düzenleyen",
+  "settings_bin_swipe_action_left_description": "Çöp kutusundaki bir not sola kaydırıldığında yapılacak işlem",
+  "@settings_bin_swipe_action_left_description": {
+    "description": "Description of the setting tile to choose which action to trigger when a left swipe is performed on a note tile in the bin."
+  },
+  "settings_page_notes_types": "Not türleri",
+  "@settings_page_notes_types": {
+    "description": "Title of the settings page regarding the notes types."
+  },
+  "settings_page_notes_types_description": "Kullanılacak türler, zengin metin",
+  "@settings_page_notes_types_description": {
+    "description": "Description of the settings page regarding the notes types."
+  },
+  "settings_section_types_to_use": "Kullanılacak türler",
+  "@settings_section_types_to_use": {
+    "description": "Title of the settings section regarding the notes types to use."
+  },
+  "settings_available_notes_types": "Kullanılabilir not türleri",
+  "@settings_available_notes_types": {
+    "description": "Title of the setting tile to choose the available notes types."
+  },
+  "settings_available_notes_types_description": "Notlar sayfasındaki \"Ekle\" düğmesiyle oluşturulabilecek not türleri. Bir türü kaldırdığınızda o türdeki mevcut notlar silinmez ve normal şekilde kullanılabilir",
+  "@settings_available_notes_types_description": {
+    "description": "Description of the setting tile to choose the available notes types."
+  },
+  "settings_available_default_share_type": "Varsayılan paylaşım türü",
+  "@settings_available_default_share_type": {
+    "description": "Title of the setting tile to choose the default note type to use when creating a note from a share action."
+  },
+  "settings_available_default_share_type_description": "Paylaşım yoluyla not oluşturulurken kullanılacak varsayılan not türü. \"Ekle\" düğmesinde bulunmayan bir tür de olabilir",
+  "@settings_available_default_share_type_description": {
+    "description": "Description of the setting tile to choose the default note type to use when creating a note from a share action."
+  },
+  "settings_editor": "Düzenleyici",
   "@settings_editor": {
     "description": "Title of the settings page regarding the notes content editor."
+  },
+  "settings_editor_description": "Davranış",
+  "@settings_editor_description": {
+    "description": "Description of the editor settings page."
   },
   "settings_editor_behavior": "Davranış",
   "@settings_editor_behavior": {
@@ -325,6 +419,14 @@
   "@settings_editor_appearance": {
     "description": "Title of the settings section regarding the appearance of the editor"
   },
+  "settings_toolbar_style_title": "Araç çubuğu stili",
+  "@settings_toolbar_style_title": {
+    "description": "Title of the setting tile to choose the toolbar style."
+  },
+  "settings_toolbar_style_description": "Zengin metin düzenleyicisinin araç çubuğu stili",
+  "@settings_toolbar_style_description": {
+    "description": "Description of the setting tile to choose the toolbar style."
+  },
   "settings_use_paragraph_spacing": "Paragraf aralığı",
   "@settings_use_paragraph_spacing": {
     "description": "Title of the setting tile to enable the spacing between paragraphs in the notes content."
@@ -337,7 +439,7 @@
   "@settings_labels": {
     "description": "Title of the settings page regarding the tags functionality."
   },
-  "settings_labels_description": "Görünümü etkinleştir",
+  "settings_labels_description": "Etkinleştirme, görünüm",
   "@settings_labels_description": {
     "description": "Description of the tags settings page."
   },
@@ -369,6 +471,26 @@
   "@settings_show_labels_editor_description": {
     "description": "Description of the setting tile to show the tags in the editor."
   },
+  "settings_labels_section_behavior": "Davranış",
+  "@settings_labels_section_behavior": {
+    "description": "Title of the settings section regarding the behavior of the tags."
+  },
+  "settings_labels_swipe_action_right": "Sağa kaydırma eylemi",
+  "@settings_labels_swipe_action_right": {
+    "description": "Title of the setting tile to choose which action to trigger when a right swapping a label tile."
+  },
+  "settings_labels_swipe_action_right_description": "Bir etiket sağa kaydırıldığında yapılacak işlem",
+  "@settings_labels_swipe_action_right_description": {
+    "description": "Description of the setting tile to choose which action to trigger when a right swipe is performed on a label tile."
+  },
+  "settings_labels_swipe_action_left": "Sola kaydırma eylemi",
+  "@settings_labels_swipe_action_left": {
+    "description": "Title of the setting tile to choose which action to trigger when a left swapping a label tile."
+  },
+  "settings_labels_swipe_action_left_description": "Bir etiket sola kaydırıldığında yapılacak işlem",
+  "@settings_labels_swipe_action_left_description": {
+    "description": "Description of the setting tile to choose which action to trigger when a left swipe is performed on a label tile."
+  },
   "settings_backup": "Yedekleme",
   "@settings_backup": {
     "description": "Title of the settings page regarding the backup functionality."
@@ -397,9 +519,17 @@
   "@settings_export_json": {
     "description": "Title of the setting tile to manually export the notes as JSON."
   },
+  "settings_export_json_description": "Tüm notları, etiketleri ve ayarları, daha sonra içe aktarılabilecek bir JSON dosyasına hemen aktar",
+  "@settings_export_json_description": {
+    "description": "Description of the setting tile to manually export the notes as JSON."
+  },
   "settings_export_markdown": "Markdown olarak dışa aktar",
   "@settings_export_markdown": {
     "description": "Title of the setting tile to manually export the notes as Markdown."
+  },
+  "settings_export_markdown_description": "Tüm notları hemen bir Markdown dosyasına aktar",
+  "@settings_export_markdown_description": {
+    "description": "Description of the setting tile to manually export the notes as Markdown."
   },
   "settings_backup_auto_export": "Otomatik dışa aktarma",
   "@settings_backup_auto_export": {
@@ -409,15 +539,29 @@
   "@settings_auto_export": {
     "description": "Title of the settings tile to enable the automatic export of the notes."
   },
+  "settings_auto_export_description": "Tüm notları, etiketleri ve ayarları, daha sonra içe aktarılabilecek bir JSON dosyasına otomatik olarak aktar",
+  "@settings_auto_export_description": {
+    "description": "Description of the settings tile to enable the automatic export."
+  },
   "settings_auto_export_frequency": "Sıklık",
   "@settings_auto_export_frequency": {
     "description": "Title of the settings tile to choose the frequency of the automatic exports."
+  },
+  "settings_auto_export_frequency_value": "{frequency, select, 1{Her gün} 3{3 günde bir} 7{Haftada bir} 14{2 haftada bir} 30{Ayda bir} other{}}",
+  "@settings_auto_export_frequency_value": {
+    "description": "Frequency of the automatic exports.",
+    "placeholders": {
+      "frequency": {
+        "description": "Frequency in days.",
+        "type": "String"
+      }
+    }
   },
   "settings_auto_export_frequency_description": "Otomatik dışa aktarma sıklığı",
   "@settings_auto_export_frequency_description": {
     "description": "Description of the settings tile to choose the frequency of the automatic exports of the notes."
   },
-  "settings_auto_export_encryption": "Parolamak",
+  "settings_auto_export_encryption": "Şifreleme",
   "@settings_auto_export_encryption": {
     "description": "Title of the settings tile to enable the encryption of the automatic exports."
   },
@@ -425,13 +569,45 @@
   "@settings_auto_export_encryption_description": {
     "description": "Description of the settings tile to enable the encryption of the automatic exports."
   },
-  "settings_auto_export_directory": "Rehber",
+  "settings_auto_export_directory": "Klasör",
   "@settings_auto_export_directory": {
     "description": "Title of the settings tile to choose the directory where to save the automatic exports."
   },
   "settings_auto_export_directory_description": "Otomatik dışa aktarımların depolanacağı dizin",
   "@settings_auto_export_directory_description": {
     "description": "Description of the settings tile to choose the directory where to save the automatic exports."
+  },
+  "settings_auto_export_directory_default": "Uygulama depolaması (varsayılan)",
+  "@settings_auto_export_directory_default": {
+    "description": "Value of the settings tile to choose the directory where to save the automatic exports, when no directory was chosen and the exports are saved in the storage of the application."
+  },
+  "settings_auto_export_directory_internal_storage": "Dahili depolama",
+  "@settings_auto_export_directory_internal_storage": {
+    "description": "Name of the internal storage of the device, shown before the path of the directory where to save the automatic exports."
+  },
+  "settings_auto_export_directory_external_storage": "Harici depolama",
+  "@settings_auto_export_directory_external_storage": {
+    "description": "Name of an external storage of the device (SD card, USB drive), shown before the path of the directory where to save the automatic exports."
+  },
+  "settings_security": "Güvenlik",
+  "@settings_security": {
+    "description": "Title of the settings page regarding the security."
+  },
+  "settings_security_description": "Güvenli işareti, uygulama kilidi, not kilidi",
+  "@settings_security_description": {
+    "description": "Description of the settings page regarding the security."
+  },
+  "settings_security_application": "Uygulama",
+  "@settings_security_application": {
+    "description": "Title of the sub-section regarding the application under the security settings."
+  },
+  "settings_security_application_lock": "Uygulama kilidi",
+  "@settings_security_application_lock": {
+    "description": "Title of the sub-section regarding the application lock under the security settings."
+  },
+  "settings_security_note_lock": "Not kilidi",
+  "@settings_security_note_lock": {
+    "description": "Title of the sub-section regarding the note lock under the security settings."
   },
   "settings_flag_secure": "Uygulamayı güvenli olarak işaretleyin",
   "@settings_flag_secure": {
@@ -441,9 +617,67 @@
   "@settings_flag_secure_description": {
     "description": "Description of the setting tile to flag the application as secure (hiding it from the recent apps and prevent screenshots from being made)."
   },
+  "settings_application_lock_title": "Kilitle",
+  "@settings_application_lock_title": {
+    "description": "Title of the setting tile to toggle whether the application is locked."
+  },
+  "settings_application_lock_description": "Uygulamayı kilitle ve açmak için cihaz üzerinden kimlik doğrulaması iste",
+  "@settings_application_lock_description": {
+    "description": "Description of the setting tile to toggle whether the application is locked."
+  },
+  "settings_application_lock_delay_title": "Kilitlenme gecikmesi",
+  "@settings_application_lock_delay_title": {
+    "description": "Title of the setting tile to choose after which amount of time the application locks itself after it was moved to the background."
+  },
+  "settings_application_lock_delay_description": "Uygulama arka plana alındığında ne kadar süre sonra kilitleneceği",
+  "@settings_application_lock_delay_description": {
+    "description": "Description of the setting tile to choose after which amount of time the application locks itself after it was moved to the background."
+  },
+  "settings_lock_delay_value": "{delay, select, 0{Hemen} 3{3 saniye sonra} 5{5 saniye sonra} 10{10 saniye sonra} 30{30 saniye sonra} 60{1 dakika sonra} 120{2 dakika sonra} 300{5 dakika sonra} other{Asla}}",
+  "@settings_lock_delay_value": {
+    "description": "Value of the setting tile to choose after which amount of time the application/note/label locks itself after the application was moved to the background.",
+    "placeholders": {
+      "delay": {
+        "type": "String",
+        "description": "Delay in seconds."
+      }
+    }
+  },
+  "settings_note_lock_title": "Not kilidi",
+  "@settings_note_lock_title": {
+    "description": "Title of the setting tile to toggle whether the notes can be locked."
+  },
+  "settings_note_lock_description": "Notu kilitle; görüntülemek ve düzenlemek için cihaz üzerinden kimlik doğrulaması iste",
+  "@settings_note_lock_description": {
+    "description": "Description of the setting tile to toggle whether the notes can be locked."
+  },
+  "settings_label_lock_title": "Etiket kilidi",
+  "@settings_label_lock_title": {
+    "description": "Title of the setting tile to toggle whether the tags can be locked."
+  },
+  "settings_label_lock_description": "Etiketi kilitle; bu etiketi taşıyan notları görüntülemek ve düzenlemek için cihaz üzerinden kimlik doğrulaması iste",
+  "@settings_label_lock_description": {
+    "description": "Description of the setting tile to toggle whether the tags can be locked."
+  },
+  "settings_note_lock_delay_title": "Kilitlenme gecikmesi",
+  "@settings_note_lock_delay_title": {
+    "description": "Title of the setting tile to choose after which amount of time the note locks itself after the application was moved to the background."
+  },
+  "settings_note_lock_delay_description": "Uygulama arka plana alındığında notun ne kadar süre sonra kilitleneceği",
+  "@settings_note_lock_delay_description": {
+    "description": "Description of the setting tile to choose after which amount of time the note locks itself after the application was moved to the background."
+  },
   "settings_accessibility": "Erişilebilirlik",
   "@settings_accessibility": {
     "description": "Title of the settings page regarding the accessibility"
+  },
+  "settings_accessibility_text_size": "Metin boyutu",
+  "@settings_accessibility_text_size": {
+    "description": "Title of the accessibility settings section regarding the text size."
+  },
+  "settings_accessibility_text_color": "Metin rengi",
+  "@settings_accessibility_text_color": {
+    "description": "Title of the accessibility settings section regarding the text color."
   },
   "settings_accessibility_description": "Metin rengi, metin ölçeklendirme",
   "@settings_accessibility_description": {
@@ -452,6 +686,14 @@
   "settings_text_scaling": "Metin Ölçekleme",
   "@settings_text_scaling": {
     "description": "Title of the text scale setting tile."
+  },
+  "settings_bigger_titles": "Büyük başlıklar",
+  "@settings_bigger_titles": {
+    "description": "Title of the setting tile to use bigger titles on the notes tiles and in the editor."
+  },
+  "settings_bigger_titles_description": "Not kutucuklarında ve düzenleyicide başlıkları daha büyük göster",
+  "@settings_bigger_titles_description": {
+    "description": "Description of the setting tile to use bigger titles on the notes tiles and in the editor."
   },
   "settings_white_text_dark_mode": "Karanlık modda beyaz metin",
   "@settings_white_text_dark_mode": {
@@ -469,6 +711,10 @@
   "@settings_disable_subdued_note_content_preview_description": {
     "description": "Description of the setting tile to disable the subdued color of the notes content preview text in the notes tiles."
   },
+  "settings_help_section_contact": "İletişim",
+  "@settings_help_section_contact": {
+    "description": "Title of the settings section regarding how to get in contact."
+  },
   "settings_github_issues": "Bir hata bildirin veya bir özellik talep edin",
   "@settings_github_issues": {
     "description": "Title of the settings tile to open the GitHub issues and report a bug or request a feature."
@@ -485,9 +731,25 @@
   "@settings_github_discussions_description": {
     "description": "Description of the settings tile to open the GitHub discussions and ask a question."
   },
+  "settings_contact_developer": "Geliştiriciyle iletişime geç",
+  "@settings_contact_developer": {
+    "description": "Title of the settings tile to contact the developer via mail."
+  },
   "settings_get_in_touch_description": "Geliştiriciye {email} adresinden posta yoluyla ulaşın",
   "@settings_get_in_touch_description": {
     "description": "Description of the settings tile to contact the developer via mail."
+  },
+  "settings_help": "Yardım",
+  "@settings_help": {
+    "description": "Title of the settings page to receive help."
+  },
+  "settings_help_description": "İletişim, günlükler",
+  "@settings_help_description": {
+    "description": "Description of the settings page to receive help."
+  },
+  "settings_help_section_logs": "Günlükler",
+  "@settings_help_section_logs": {
+    "description": "Title of the settings section regarding the logs of the application."
   },
   "settings_copy_logs": "Günlükleri kopyalayın",
   "@settings_copy_logs": {
@@ -497,7 +759,7 @@
   "@settings_copy_logs_description": {
     "description": "Description of the settings tile to copy the logs of the application to the clipboard."
   },
-  "settings_export_logs": "Günlüğü indir",
+  "settings_export_logs": "Günlükleri dışa aktar",
   "@settings_export_logs": {
     "description": "Title of the settings tile to export the logs of the application to a text file."
   },
@@ -508,6 +770,10 @@
   "settings_about": "Hakkında",
   "@settings_about": {
     "description": "Title of the settings page regarding the information about the application."
+  },
+  "settings_about_description": "Bilgi, bağlantılar, bağış",
+  "@settings_about_description": {
+    "description": "Description of the settings page regarding the information about the application."
   },
   "settings_about_application": "Uygulama",
   "@settings_about_application": {
@@ -553,9 +819,25 @@
   "@settings_licence_description": {
     "description": "Description of the settings tile to open the license of the application."
   },
+  "settings_about_section_donate": "Bağış yap",
+  "@settings_about_section_donate": {
+    "description": "Title of the settings section to donate."
+  },
+  "settings_donate_kofi": "Ko-fi",
+  "@settings_donate_kofi": {
+    "description": "Title of the settings tile to donate via Ko-fi."
+  },
+  "settings_donate_paypal": "PayPal",
+  "@settings_donate_paypal": {
+    "description": "Title of the settings tile to donate via PayPal."
+  },
   "hint_title": "Başlık",
   "@hint_title": {
     "description": "Hint for the text field of the title of the notes."
+  },
+  "hint_content": "Not",
+  "@hint_content": {
+    "description": "Hint for the text field of the content of the notes."
   },
   "hint_link": "Bağlantı",
   "@hint_link": {
@@ -565,9 +847,37 @@
   "@hint_label_name": {
     "description": "Hint for the text field of the name of a tag."
   },
+  "dialog_require_backup_title": "Yedekleme konumu seçin",
+  "@dialog_require_backup_title": {
+    "description": "Title of the dialog to select a backup location."
+  },
+  "dialog_require_backup_description": "Notlarınız yalnızca cihazınızda saklandığı için herhangi bir sorun hepsini kaybetmenize yol açabilir. Uygulamayı kaldırmak da tüm notlarınızı siler.\n\nBir yedekleme konumu seçerseniz notlarınıza her zaman yeniden ulaşabilirsiniz. Örneğin mevcut \"Documents\" (Belgeler) klasörünüzün içinde \"Material Notes backups\" adlı bir klasör oluşturabilirsiniz.",
+  "@dialog_require_backup_description": {
+    "description": "Description of the dialog to select a backup location."
+  },
+  "dialog_require_backup_lost": "Seçtiğiniz yedekleme konumuna artık erişilemiyor. Yeni bir konum seçene kadar otomatik yedekler uygulama klasörüne kaydedilir; bu klasör uygulama kaldırıldığında silinir.",
+  "@dialog_require_backup_lost": {
+    "description": "Text shown first in the dialog to select a backup location when the location selected by the user is no longer accessible."
+  },
+  "dialog_require_backup_ignore": "Yoksay",
+  "@dialog_require_backup_ignore": {
+    "description": "Button to ignore the dialog to select a backup location."
+  },
+  "dialog_require_backup_select": "Seç",
+  "@dialog_require_backup_select": {
+    "description": "Button to select a backup location in the related dialog."
+  },
   "dialog_export_encryption_password": "Parola",
   "@dialog_export_encryption_password": {
     "description": "Hint for the password text field in the dialog to configure the encryption of an automatic or manual export."
+  },
+  "dialog_select_labels": "Etiketleri seç",
+  "@dialog_select_labels": {
+    "description": "Title of the dialog to select the tags of a note."
+  },
+  "dialog_select_labels_to_add": "Eklenecek etiketleri seç",
+  "@dialog_select_labels_to_add": {
+    "description": "Title of the dialog to select the tags to add to the currently selected notes."
   },
   "tooltip_undo": "Son işlemi geri al",
   "@tooltip_undo": {
@@ -581,6 +891,22 @@
   "@tooltip_fab_add_note": {
     "description": "Floating action button in the notes page to add a new note."
   },
+  "tooltip_fab_add_plain_text_note": "Düz metin notu ekle",
+  "@tooltip_fab_add_plain_text_note": {
+    "description": "Floating action button in the notes page to add a new plain text note."
+  },
+  "tooltip_fab_add_markdown_note": "Markdown notu ekle",
+  "@tooltip_fab_add_markdown_note": {
+    "description": "Floating action button in the notes page to add a new markdown note."
+  },
+  "tooltip_fab_add_rich_text_note": "Zengin metin notu ekle",
+  "@tooltip_fab_add_rich_text_note": {
+    "description": "Floating action button in the notes page to add a new rich text note."
+  },
+  "tooltip_fab_add_checklist_note": "Yapılacaklar listesi ekle",
+  "@tooltip_fab_add_checklist_note": {
+    "description": "Floating action button in the notes page to add a new checklist note."
+  },
   "tooltip_fab_add_label": "Etiket ekle",
   "@tooltip_fab_add_label": {
     "description": "Floating action button in the tags page to add a new tag."
@@ -589,11 +915,11 @@
   "@tooltip_fab_empty_bin": {
     "description": "Floating action button in the bin to empty it."
   },
-  "tooltip_fab_toggle_editor_mode_edit": "Düzenleme moduna geçme",
+  "tooltip_fab_toggle_editor_mode_edit": "Düzenleme moduna geç",
   "@tooltip_fab_toggle_editor_mode_edit": {
     "description": "Floating action button in the notes editor to switch to editing mode."
   },
-  "tooltip_fab_toggle_editor_mode_read": "Düzenleme moduna geçme",
+  "tooltip_fab_toggle_editor_mode_read": "Okuma moduna geç",
   "@tooltip_fab_toggle_editor_mode_read": {
     "description": "Floating action button in the notes editor to switch to reading mode."
   },
@@ -625,6 +951,14 @@
   "@dialog_add_link": {
     "description": "Tooltip for the button to validate the dialog to add a link in the note editor."
   },
+  "dialog_archive": "Arşivle",
+  "@dialog_archive": {
+    "description": "Title of the the dialog to archive one or multiple notes (moving them to the archives), and text for the confirmation button."
+  },
+  "dialog_unarchive": "Arşivden çıkar",
+  "@dialog_unarchive": {
+    "description": "Title of the the dialog to unarchive one or multiple notes, and text for the confirmation button."
+  },
   "dialog_delete": "Sil",
   "@dialog_delete": {
     "description": "Title of the the dialog to delete one or multiple notes (moving them to the bin), and text for the confirmation button."
@@ -652,10 +986,6 @@
   "dialog_export_encryption_switch": "JSON dışa aktarımını şifreleyin",
   "@dialog_export_encryption_switch": {
     "description": "Text for the switch to toggle the encryption of the export in the dialog to manually or automatically exporting the notes as JSON."
-  },
-  "dialog_export_encryption_description": "Notların başlığı ve içeriği şifreniz kullanılarak şifrelenecektir. Şifre rastgele oluşturulmalı, tam olarak 32 karakter uzunluğunda, güçlü (en az 1 küçük harf, 1 büyük harf, 1 sayı ve 1 özel karakter) olmalı ve güvenli bir şekilde saklanmalıdır.",
-  "@dialog_export_encryption_description": {
-    "description": "Description for the encryption feature when the switch to toggle the encryption of the export is enabled."
   },
   "dialog_export_encryption_secondary_description_auto": "Bu şifre gelecekteki tüm otomatik dışa aktarmalar için kullanılacaktır.",
   "@dialog_export_encryption_secondary_description_auto": {
@@ -705,6 +1035,14 @@
   "@placeholder_notes": {
     "description": "Placeholder on the notes page when there are no notes."
   },
+  "placeholder_labels": "Etiket yok",
+  "@placeholder_labels": {
+    "description": "Placeholder on the tags page when there are no tags."
+  },
+  "placeholder_archives": "Arşivlenmiş not yok",
+  "@placeholder_archives": {
+    "description": "Placeholder on the archives notes page when there are no archived notes."
+  },
   "placeholder_bin": "Silinen not yok",
   "@placeholder_bin": {
     "description": "Placeholder on the bin page when there are no deleted notes."
@@ -713,17 +1051,49 @@
   "@action_disabled": {
     "description": "Swipe action that is disabled in the settings."
   },
+  "action_toggle_pin": "Sabitlemeyi değiştir",
+  "@action_toggle_pin": {
+    "description": "Menu action to toggle whether the notes are pinned."
+  },
+  "action_pin_unpin": "Sabitle / Sabitlemeyi kaldır",
+  "@action_pin_unpin": {
+    "description": "Swipe action to pin or unpin a note."
+  },
   "action_pin": "Sabitle",
   "@action_pin": {
     "description": "Swipe or menu action to pin a note."
   },
-  "action_unpin": "Sabitleme",
+  "action_unpin": "Sabitlemeyi kaldır",
   "@action_unpin": {
     "description": "Swipe or menu action to unpin a note."
+  },
+  "action_toggle_lock": "Kilidi değiştir",
+  "@action_toggle_lock": {
+    "description": "Menu action to toggle whether the notes are locked."
+  },
+  "action_lock_unlock": "Kilitle / Kilidi aç",
+  "@action_lock_unlock": {
+    "description": "Swipe action to lock or unlock a note."
+  },
+  "action_lock": "Kilitle",
+  "@action_lock": {
+    "description": "Swipe or menu action to lock a note."
+  },
+  "action_unlock": "Kilidi aç",
+  "@action_unlock": {
+    "description": "Swipe or menu action to unlock a note."
   },
   "action_share": "Paylaş",
   "@action_share": {
     "description": "Swipe or menu action to share a note."
+  },
+  "action_archive": "Arşivle",
+  "@action_archive": {
+    "description": "Swipe or menu action to archive a note (moving it to the archives)."
+  },
+  "action_unarchive": "Arşivden çıkar",
+  "@action_unarchive": {
+    "description": "Swipe or menu action to unarchive a note."
   },
   "action_delete": "Sil",
   "@action_delete": {
@@ -745,6 +1115,10 @@
   "@about_last_edited": {
     "description": "Date when the note was edited for the last time."
   },
+  "about_type": "Tür",
+  "@about_type": {
+    "description": "Type of the note."
+  },
   "about_created": "Oluşturma tarihi",
   "@about_created": {
     "description": "Date when the note was created."
@@ -765,9 +1139,61 @@
   "@about_time_at": {
     "description": "Preposition shown between the date and the time in the about dialog (example: 'January 5, 2024 at 5:15 PM')."
   },
+  "menu_action_select_labels": "Etiketler",
+  "@menu_action_select_labels": {
+    "description": "Menu action to select the tags of a note."
+  },
+  "menu_action_add_labels": "Etiket ekle",
+  "@menu_action_add_labels": {
+    "description": "Menu action to add tags to multiple notes."
+  },
+  "action_labels_toggle_visibile": "Görünürlüğü değiştir",
+  "@action_labels_toggle_visibile": {
+    "description": "Tooltip for the button to toggle whether the selected tags are visible."
+  },
+  "action_labels_show_hide": "Göster / Gizle",
+  "@action_labels_show_hide": {
+    "description": "Swipe action to show or hide a tag."
+  },
+  "action_labels_show": "Göster",
+  "@action_labels_show": {
+    "description": "Menu or swipe action to make tag visible."
+  },
+  "action_labels_hide": "Gizle",
+  "@action_labels_hide": {
+    "description": "Menu or swipe action to hide a tag."
+  },
   "action_labels_toggle_pins": "Sabitleri aç / kapat",
   "@action_labels_toggle_pins": {
     "description": "Menu action to toggle whether the selected tags are pinned."
+  },
+  "action_labels_pin_unpin": "Sabitle / Sabitlemeyi kaldır",
+  "@action_labels_pin_unpin": {
+    "description": "Swipe action to pin or unpin a tag."
+  },
+  "action_labels_pin": "Sabitle",
+  "@action_labels_pin": {
+    "description": "Menu or swipe action to pin a tag."
+  },
+  "action_labels_unpin": "Sabitlemeyi kaldır",
+  "@action_labels_unpin": {
+    "description": "Menu or swipe action to unpin a tag."
+  },
+  "action_labels_toggle_lock": "Kilidi değiştir",
+  "@action_labels_toggle_lock": {
+    "description": "Tooltip for the button to toggle whether the selected tags are locked."
+  },
+  "action_labels_lock_unlock": "Kilitle / Kilidi aç",
+  "@action_labels_lock_unlock": {
+    "description": "Swipe action to lock or unlock a tag."
+  },
+  "action_labels_lock": "Kilitle",
+  "@action_labels_lock": {
+    "description": "Menu or swipe action to lock a tag."
+  },
+  "action_labels_unlock": "Kilidi aç",
+  "@action_labels_unlock": {
+    "description": "Menu or swipe action to unlock a tag."
   },
   "action_labels_edit": "Düzenle",
   "@action_labels_edit": {
@@ -793,13 +1219,79 @@
   "@filter_labels_pinned": {
     "description": "Filter chip in the tags page to show only the pinned tags."
   },
+  "filter_labels_locked": "Kilitli",
+  "@filter_labels_locked": {
+    "description": "Filter chip in the tags page to show only the locked tags."
+  },
+  "snack_bar_authentication_failed": "Kimlik doğrulama başarısız oldu, lütfen tekrar deneyin.",
+  "@snack_bar_authentication_failed": {
+    "description": "Snack bar informing that the authentication on the lock screen has failed."
+  },
+  "snack_bar_archived": "{count, plural, one{Not arşivlendi} other{Notlar arşivlendi}}",
+  "@snack_bar_archived": {
+    "description": "Snack bar informing that the note was archived.",
+    "placeholders": {
+      "count": {
+        "description": "Number of notes that were archived.",
+        "type": "int"
+      }
+    }
+  },
+  "snack_bar_unarchived": "{count, plural, one{Not arşivden çıkarıldı} other{Notlar arşivden çıkarıldı}}",
+  "@snack_bar_unarchived": {
+    "description": "Snack bar informing that the note was unarchived.",
+    "placeholders": {
+      "count": {
+        "description": "Number of notes that were unarchived.",
+        "type": "int"
+      }
+    }
+  },
+  "snack_bar_deleted": "{count, plural, one{Not silindi} other{Notlar silindi}}",
+  "@snack_bar_deleted": {
+    "description": "Snack bar informing that the note was deleted.",
+    "placeholders": {
+      "count": {
+        "description": "Number of notes that were deleted.",
+        "type": "int"
+      }
+    }
+  },
+  "snack_bar_restored": "{count, plural, one{Not geri yüklendi} other{Notlar geri yüklendi}}",
+  "@snack_bar_restored": {
+    "description": "Snack bar informing that the note was restored.",
+    "placeholders": {
+      "count": {
+        "description": "Number of notes that were restored.",
+        "type": "int"
+      }
+    }
+  },
+  "snack_bar_copied": "{count, plural, one{Notun içeriği panoya kopyalandı.} other{Notların içeriği panoya kopyalandı.}}",
+  "@snack_bar_copied": {
+    "description": "Snack bar informing that the content of the note was copied to clipboard.",
+    "placeholders": {
+      "count": {
+        "description": "Number of notes to copy.",
+        "type": "int"
+      }
+    }
+  },
   "snack_bar_import_success": "Yedekleme başarıyla içe aktarıldı.",
   "@snack_bar_import_success": {
     "description": "Snack bar informing that the backup was successfully imported."
   },
-  "snack_bar_export_success": "Yedekleme başarıyla dışa aktarıldı.",
+  "snack_bar_export_success": "Yedek başarıyla dışa aktarıldı.",
   "@snack_bar_export_success": {
     "description": "Snack bar informing that the backup was successfully manually exported."
+  },
+  "snack_bar_auto_export_failed": "Otomatik dışa aktarma yapılamadı. Yedekleme ayarlarından klasörü ve şifreleme parolasını kontrol edin.",
+  "@snack_bar_auto_export_failed": {
+    "description": "Snack bar shown at startup when the automatic export was needed but could not be performed."
+  },
+  "snack_bar_export_not_performed": "İptal edildiği veya gerçekleştirilemediği için yedek dışa aktarılmadı.",
+  "@snack_bar_export_not_performed": {
+    "description": "Snack bar informing that the backup was not manually exported, because the user cancelled it or it failed."
   },
   "snack_bar_logs_copied": "Günlükler panonuza kopyalandı.",
   "@snack_bar_logs_copied": {
@@ -813,6 +1305,22 @@
   "@snack_bar_no_labels": {
     "description": "Snack bar message shown when the user tries to select the tags for a note, but there are no tags available."
   },
+  "quick_action_add_plain_text_note_title": "Düz metin notu ekle",
+  "@quick_action_add_plain_text_note_title": {
+    "description": "Title of the home screen action to add a new plain text note."
+  },
+  "quick_action_add_markdown_note_title": "Markdown notu ekle",
+  "@quick_action_add_markdown_note_title": {
+    "description": "Title of the home screen action to add a new markdown note."
+  },
+  "quick_action_add_rich_text_note_title": "Zengin metin notu ekle",
+  "@quick_action_add_rich_text_note_title": {
+    "description": "Title of the home screen action to add a new rich text note."
+  },
+  "quick_action_add_checklist_note_title": "Yapılacaklar listesi ekle",
+  "@quick_action_add_checklist_note_title": {
+    "description": "Title of the home screen action to add a new checklist note."
+  },
   "welcome_note_title": "Materyal Notlara hoşgeldin!",
   "@welcome_note_title": {
     "description": "Title of the welcome note automatically created on the first run of the application."
@@ -820,5 +1328,105 @@
   "welcome_note_content": "Basit, çevrimdışı, materyal tasarımlı notlar",
   "@welcome_note_content": {
     "description": "Content of the welcome note automatically created on the first run of the application."
+  },
+  "font_system_default": "Sistem varsayılanı",
+  "@font_system_default": {
+    "description": "Name of the font settings that uses the default font of the system."
+  },
+  "note_type_plain_text": "Düz metin",
+  "@note_type_plain_text": {
+    "description": "Note with plain text."
+  },
+  "note_type_markdown": "Markdown",
+  "@note_type_markdown": {
+    "description": "Note with markdown text."
+  },
+  "note_type_rich_text": "Zengin metin",
+  "@note_type_rich_text": {
+    "description": "Note with rich text."
+  },
+  "note_type_checklist": "Yapılacaklar listesi",
+  "@note_type_checklist": {
+    "description": "Note with a checklist."
+  },
+  "lock_page_reason_app": "Material Notes kilidini aç",
+  "@lock_page_reason_app": {
+    "description": "Reason for the lock screen of the application to request a system authentication."
+  },
+  "lock_page_reason_note": "Bu notun kilidini aç",
+  "@lock_page_reason_note": {
+    "description": "Reason for the lock screen of a locked note to request a system authentication."
+  },
+  "lock_page_reason_action": "Bu işlemi onaylayın",
+  "@lock_page_reason_action": {
+    "description": "Reason for the lock screen for a secure action to request a system authentication."
+  },
+  "lock_page_description_app": "Uygulama kilitli.",
+  "@lock_page_description_app": {
+    "description": "Description shown in the lock page for the application."
+  },
+  "lock_page_description_note": "Bu not kilitli.",
+  "@lock_page_description_note": {
+    "description": "Description shown in the lock page for a locked note."
+  },
+  "lock_page_unlock": "Kilidi aç",
+  "@lock_page_unlock": {
+    "description": "Button to unlock the lock page by requesting a system authentication."
+  },
+  "rich_text_editor_toolbar_dialog_color_title_foreground": "Yazı rengi",
+  "@rich_text_editor_toolbar_dialog_color_title_foreground": {
+    "description": "Title of the dialog to choose the foreground color of the text in the rich text editor."
+  },
+  "rich_text_editor_toolbar_dialog_color_title_background": "Arka plan rengi",
+  "@rich_text_editor_toolbar_dialog_color_title_background": {
+    "description": "Title of the dialog to choose the background color of the text in the rich text editor."
+  },
+  "rich_text_editor_toolbar_dialog_color_description": "Yazı rengi",
+  "@rich_text_editor_toolbar_dialog_color_description": {
+    "description": "Description of the dialog to choose the foreground/background color of the text."
+  },
+  "toolbar_style_one_row_simple_title": "Tek satır (basit seçenekler)",
+  "@toolbar_style_one_row_simple_title": {
+    "description": "Title for the style of the rich text editor toolbar with one row and only simple formatting options."
+  },
+  "toolbar_style_one_row_simple_description": "Tek satırda yalnızca basit biçimlendirme seçenekleri",
+  "@toolbar_style_one_row_simple_description": {
+    "description": "Description for the style of the rich text editor toolbar with one row and only simple formatting options."
+  },
+  "toolbar_style_one_row_all_title": "Tek satır (tüm seçenekler)",
+  "@toolbar_style_one_row_all_title": {
+    "description": "Title for the style of the rich text editor toolbar with one row and all formatting options."
+  },
+  "toolbar_style_one_row_all_description": "Tek satırda tüm biçimlendirme seçenekleri",
+  "@toolbar_style_one_row_all_description": {
+    "description": "Description for the style of the rich text editor toolbar with one row and all formatting options."
+  },
+  "toolbar_style_two_rows_stacked_title": "İki satır (üst üste)",
+  "@toolbar_style_two_rows_stacked_title": {
+    "description": "Title for the style of the rich text editor toolbar with two stacked rows."
+  },
+  "toolbar_style_two_rows_stacked_description": "Üst üste iki satırda tüm biçimlendirme seçenekleri",
+  "@toolbar_style_two_rows_stacked_description": {
+    "description": "Description for the style of the rich text editor toolbar with two stacked rows."
+  },
+  "toolbar_style_two_rows_toggleable_title": "İki satır (değiştirilebilir)",
+  "@toolbar_style_two_rows_toggleable_title": {
+    "description": "Title for the style of the rich text editor toolbar with two toggleable rows."
+  },
+  "toolbar_style_two_rows_toggleable_description": "Aralarında geçiş yapılabilen iki satırda tüm biçimlendirme seçenekleri",
+  "@toolbar_style_two_rows_toggleable_description": {
+    "description": "Description for the style of the rich text editor toolbar with two toggleable rows."
+  },
+  "settings_confirm_before_exiting_title": "Çıkmadan önce onay iste",
+  "@settings_confirm_before_exiting_title": {
+    "description": "Title of the setting tile for whether a confirmation is required before exiting the application."
+  },
+  "settings_confirm_before_exiting_description": "Uygulamadan çıkmadan önce onay iste",
+  "@settings_confirm_before_exiting_description": {
+    "description": "Description of the setting tile for whether a confirmation is required before exiting the application."
+  },
+  "snack_bar_confirm_exiting": "Uygulamadan çıkmak için geri tuşuna tekrar basın.",
+  "@snack_bar_confirm_exiting": {
+    "description": "Snack bar asking the user to confirm exiting the application by pressing back again."
   }
 }

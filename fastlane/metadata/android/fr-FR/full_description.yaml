@@ -17,7 +17,7 @@ full_description: |
       <b>Organisez</b>
   </p>
   <ul>
-      <li>Recherchez dans vos notes</li>
+      <li>Recherchez dans le titre et le contenu de vos notes</li>
       <li>Triez vos notes par date ou par titre, par ordre croissant ou décroissant</li>
       <li>Affichez vos notes sous forme de liste ou de grille</li>
       <li>Épinglez et archivez vos notes</li>
@@ -25,7 +25,7 @@ full_description: |
   </ul>
 
     <p>
-      <b>Catégoriez</b>
+      <b>Catégorisez</b>
   </p>
   <ul>
       <li>Catégoriez vos notes avec des étiquettes</li>
@@ -38,9 +38,9 @@ full_description: |
   </p>
   <ul>
       <li>Partagez du texte à partir d'autres applications pour l'ajouter directement à une note</li>
-      <li>Partagez vos notes sous forme de texte</li>
+      <li>Partagez vos notes sous forme de texte brut ou de Markdown</li>
       <li>Exportez vos notes au format JSON, manuellement ou automatiquement, et importez-les à nouveau</li>
-      <li>Exportez vos notes au format Markdown</li>
+      <li>Exportez vos notes sous forme de texte brut ou de Markdown</li>
   </ul>
 
   <p>
