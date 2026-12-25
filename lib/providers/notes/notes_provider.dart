@@ -436,7 +436,7 @@ class Notes extends _$Notes {
       }
 
       final labeledProvider = notesProvider(status: NoteStatus.available, label: label);
-      if (ref.exists(labeledProvider)) {
+      if (ref.read(labeledProvider.exists)) {
         unawaited(ref.read(labeledProvider.notifier).get());
       }
     }

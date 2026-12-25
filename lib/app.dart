@@ -3,10 +3,10 @@ import 'dart:async';
 import 'package:after_layout/after_layout.dart';
 import 'package:dynamic_color/dynamic_color.dart';
 import 'package:fleather/fleather.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_checklist/checklist.dart';
 import 'package:flutter_fgbg/flutter_fgbg.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'common/actions/backup.dart';
 import 'common/constants/constants.dart';
@@ -154,6 +154,11 @@ class _AppState extends ConsumerState<App> with AfterLayoutMixin<App> {
               child: MaterialApp.router(
                 title: SystemUtils().appName,
                 routerConfig: router,
+                // flutter_checklist and flutter_markdown_plus still use the Material library of the framework, which
+                // needs its own theme and localizations. It is set above the navigator, so that the text selection
+                // menus, shown in its overlay, have them too. To remove once these packages use material_ui
+                // ignore: deprecated_member_use
+                builder: (context, child) => MaterialUiCompatibilityBridge(child: child!),
                 theme: lightTheme,
                 darkTheme: darkTheme,
                 themeMode: themeMode,

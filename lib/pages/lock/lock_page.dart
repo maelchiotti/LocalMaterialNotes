@@ -1,7 +1,7 @@
 import 'package:after_layout/after_layout.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../common/actions/authentication.dart';
 import '../../common/constants/sizes.dart';

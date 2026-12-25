@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../common/constants/constants.dart';
 import '../../common/preferences/preference_key.dart';

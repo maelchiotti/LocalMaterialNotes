@@ -1,6 +1,6 @@
 import 'package:fleather/fleather.dart';
 import 'package:fleather/l10n/fleather_localizations_en.g.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Heading toolbar button.
 class HeadingToolbarButton extends StatefulWidget {

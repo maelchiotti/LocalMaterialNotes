@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Localization delegate with a fallback.
 class FallbackLocalizationDelegate<T> extends LocalizationsDelegate<T> {

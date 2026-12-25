@@ -1,7 +1,7 @@
 import 'package:flag_secure/flag_secure.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:local_auth/local_auth.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:settings_tiles/settings_tiles.dart';
 
 import '../../../common/actions/authentication.dart';
