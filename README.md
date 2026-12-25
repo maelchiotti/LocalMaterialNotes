@@ -55,7 +55,7 @@ Simple, local, material design notes.
 
 ### Organize
 
-- Search though the titles and contents of your notes
+- Search through the titles and contents of your notes
 - Sort your notes by date or title, in ascending or descending order
 - Display your notes in a list or a grid view
 - Pin and archive your notes
