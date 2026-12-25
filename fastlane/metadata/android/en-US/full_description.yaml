@@ -49,7 +49,7 @@ full_description: |
   <ul>
       <li>Never worry about how your data is handled: it cannot leave your device
       as the application doesn't have any internet permissions</li>
-      <li>Lock the application, a specific notes, or all notes with a specific tag</li>
+      <li>Lock the application, a specific note, or all notes with a specific tag</li>
       <li>Encrypt your JSON exports</li>
   </ul>
 
