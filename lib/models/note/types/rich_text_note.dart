@@ -19,6 +19,7 @@ class RichTextNote extends Note {
     super.locked,
     required super.createdTime,
     required super.editedTime,
+    super.archivedTime,
     super.deletedTime,
     required super.title,
     super.type = NoteType.richText,
@@ -50,28 +51,14 @@ class RichTextNote extends Note {
   /// Rich text note from [json] data.
   factory RichTextNote.fromJson(Map<String, dynamic> json) => _$RichTextNoteFromJson(json);
 
-  /// Rich text note from [json] data, encrypted with [password].
-  factory RichTextNote.fromJsonEncrypted(Map<String, dynamic> json, String password) => _$RichTextNoteFromJson(json)
-    ..title = (json['title'] as String).isEmpty ? '' : EncryptionUtils().decrypt(password, json['title'] as String)
-    ..content = EncryptionUtils().decrypt(password, json['content'] as String);
-
   /// Rich text note to JSON.
   @override
   Map<String, dynamic> toJson() => _$RichTextNoteToJson(this);
 
-  @override
-  Note encrypted(String password) => this
-    ..title = isTitleEmpty ? '' : EncryptionUtils().encrypt(password, title)
-    ..content = EncryptionUtils().encrypt(password, content);
-
   /// Returns whether the [contentAsJson] is fleather data.
-  ///
-  /// If the content is encrypted the [encryptionPassword] should be provided.
-  static bool isFleatherData(dynamic contentAsJson, [String? encryptionPassword]) {
+  static bool isFleatherData(dynamic contentAsJson) {
     try {
-      final content = jsonDecode(
-        encryptionPassword != null ? EncryptionUtils().decrypt(encryptionPassword, contentAsJson) : contentAsJson,
-      );
+      final content = jsonDecode(contentAsJson);
       ParchmentDocument.fromJson(content);
     } catch (_) {
       return false;
@@ -116,32 +103,25 @@ class RichTextNote extends Note {
     var content = '';
 
     for (final child in document.root.children) {
-      final operations = child.toDelta().toList();
+      final Iterable<Node> lines = child is BlockNode ? child.children : [child];
 
-      for (var i = 0; i < operations.length; i++) {
-        final operation = operations[i];
-
+      for (final line in lines) {
         // Skip horizontal rules
-        if (operation.data is Map &&
-            (operation.data as Map).containsKey('_type') &&
-            (operation.data as Map)['_type'] == 'hr') {
-          continue;
+        final operations = line.toDelta().toList().where((operation) {
+          final data = operation.data;
+
+          return !(data is Map && data['_type'] == 'hr');
+        }).toList();
+
+        // The attributes of a line are carried by its line break, which is always its last operation
+        final lineAttributes = operations.last.attributes ?? {};
+
+        // Mark the checklist items, except the empty ones
+        if (operations.length > 1 && lineAttributes['block'] == 'cl') {
+          content += lineAttributes.containsKey('checked') ? '✅ ' : '⬜ ';
         }
 
-        final nextOperation = i == operations.length - 1 ? null : operations[i + 1];
-
-        final checklist =
-            nextOperation != null &&
-            nextOperation.attributes != null &&
-            nextOperation.attributes!.containsKey('block') &&
-            nextOperation.attributes!['block'] == 'cl';
-
-        if (checklist) {
-          final checked = nextOperation.attributes!.containsKey('checked');
-          content += '${checked ? '✅' : '⬜'} ${operation.value}';
-        } else {
-          content += operation.value.toString();
-        }
+        content += operations.map((operation) => operation.data).join();
       }
     }
 

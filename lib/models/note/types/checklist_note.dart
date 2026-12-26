@@ -20,6 +20,7 @@ class ChecklistNote extends Note {
     super.locked,
     required super.createdTime,
     required super.editedTime,
+    super.archivedTime,
     super.deletedTime,
     required super.title,
     super.type = NoteType.checklist,
@@ -57,26 +58,9 @@ class ChecklistNote extends Note {
   /// Checklist note from [json] data.
   factory ChecklistNote.fromJson(Map<String, dynamic> json) => _$ChecklistNoteFromJson(json);
 
-  /// Checklist note from [json] data, encrypted with [password].
-  factory ChecklistNote.fromJsonEncrypted(Map<String, dynamic> json, String password) {
-    String title = json['title'];
-    List texts = json['texts'];
-
-    return _$ChecklistNoteFromJson(json)
-      ..title = title.isEmpty ? '' : EncryptionUtils().decrypt(password, title)
-      ..texts = texts.isEmpty ? [] : texts.map((text) => EncryptionUtils().decrypt(password, text)).toList();
-  }
-
   /// Checklist note to JSON.
   @override
   Map<String, dynamic> toJson() => _$ChecklistNoteToJson(this);
-
-  @override
-  Note encrypted(String password) {
-    return this
-      ..title = isTitleEmpty ? '' : EncryptionUtils().encrypt(password, title)
-      ..texts = texts.map((text) => EncryptionUtils().encrypt(password, text)).toList();
-  }
 
   @ignore
   @override
@@ -102,7 +86,7 @@ class ChecklistNote extends Note {
       final checked = checkboxes[index];
       final text = texts[index];
 
-      plainText.writeln('${checked ? '[x]' : '[ ]'} $text');
+      plainText.writeln('- ${checked ? '[x]' : '[ ]'} $text');
     }
 
     return plainText.toString();

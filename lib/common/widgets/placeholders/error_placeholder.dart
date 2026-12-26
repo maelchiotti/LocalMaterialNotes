@@ -4,6 +4,7 @@ import 'package:simple_icons/simple_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../l10n/app_localizations/app_localizations.g.dart';
+import '../../../providers/notifiers/notifiers.dart';
 import '../../../services/backup/backup_service.dart';
 import '../../constants/constants.dart';
 import '../../constants/paddings.dart';
@@ -92,10 +93,13 @@ class ErrorPlaceholder extends StatelessWidget {
                   Text(l.error_widget_disabled_secure_flag, textAlign: TextAlign.center, style: textTheme.labelMedium),
                 ],
                 Padding(padding: Paddings.vertical(16.0)),
-                ElevatedButton.icon(
-                  icon: const Icon(Icons.settings_backup_restore),
-                  label: Text(l.error_widget_button_export_notes),
-                  onPressed: () => _exportNotes(context),
+                ValueListenableBuilder(
+                  valueListenable: backupRunningNotifier,
+                  builder: (context, isBackupRunning, child) => ElevatedButton.icon(
+                    icon: const Icon(Icons.settings_backup_restore),
+                    label: Text(l.error_widget_button_export_notes),
+                    onPressed: isBackupRunning ? null : () => backupRunningNotifier.run(() => _exportNotes(context)),
+                  ),
                 ),
                 Padding(padding: Paddings.vertical(16.0)),
                 Column(

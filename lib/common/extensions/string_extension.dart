@@ -12,6 +12,7 @@ extension StringExtension on String {
   /// Returns whether the password is a strong one.
   ///
   /// A strong password must contain at least:
+  ///   - 12 characters
   ///   - 1 lowercase
   ///   - 1 uppercase
   ///   - 1 number

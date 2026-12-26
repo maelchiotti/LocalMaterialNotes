@@ -4,6 +4,47 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.4.0 - 2026-12-26
+
+### Added
+
+- Search in the content of the notes.
+- Copy and share the notes as plain text or Markdown, also as files when sharing.
+- Export the notes as plain text files.
+- Show the creation, modification, archiving and deletion dates on the notes tiles, disabled by default.
+- Check and reorder the checklist items in the reading mode.
+- Delete archived notes from the menus.
+- Progress of the imports and exports.
+- Message when a change or the text of a note cannot be saved.
+
+### Changed
+
+- Allow encryption passwords of any length for the backups, as long as they are strong.
+- Strengthen the encryption of the backups. Encrypted backups made with this version cannot be imported by older versions.
+- Wrap the long lines of the checklists instead of keeping them on a single line.
+- Update Flutter, Android and the dependencies.
+
+### Fixed
+
+- New note with content deleted when leaving the editor.
+- Text written into another note when several editors are open.
+- Empty note removed while still open in another editor.
+- Last changes lost when deleting or archiving a note right after typing.
+- Pin and deletion date lost when undoing an action on notes.
+- Confirmation asked when undoing an action on notes.
+- Lists of the labels showing outdated notes, which could open locked notes without authentication.
+- Note coming back to the list of a label removed from it.
+- Checkbox misplaced in the previews of the rich text notes.
+- No message when the password of the automatic export cannot be read.
+- No message when the first automatic export fails.
+- Encryption of the automatic export impossible to disable when its password cannot be removed.
+- Actions on an empty selection.
+- Wrong notes unselected when archiving the selection fails.
+- Selection mode not exited when pinning or locking a single selected note.
+- Back button ignored once after exiting the selection mode.
+- Folders wrongly named in the Markdown export.
+- Notes with the same title overwriting each other in the Markdown export.
+
 ## 2.3.0 - 2026-11-16
 
 ### Added

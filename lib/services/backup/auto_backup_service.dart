@@ -8,6 +8,7 @@ import 'package:saf_util/saf_util.dart';
 import '../../common/constants/constants.dart';
 import '../../common/files/files_utils.dart';
 import '../../common/preferences/preference_key.dart';
+import '../../providers/notifiers/notifiers.dart';
 import 'backup_service.dart';
 
 /// Service for the automatic backup (export and import) of the database.
@@ -30,7 +31,7 @@ class AutoExportUtils {
   /// they are saved in the default directory.
   bool isAutoExportDirectoryLost = false;
 
-  /// Whether the last automatic export was needed but could not be performed.
+  /// Whether the automatic export of the startup was needed but could not be performed.
   bool autoExportFailed = false;
 
   Future<void>? _directoryInitialization;
@@ -46,7 +47,11 @@ class AutoExportUtils {
     _directoryInitialization = setAutoExportDirectory().onError(_logError);
     await _directoryInitialization;
 
-    await performAutoExportIfNeeded().onError(_logError);
+    try {
+      autoExportFailed = await performAutoExportIfNeeded();
+    } catch (exception, stackTrace) {
+      _logError(exception, stackTrace);
+    }
   }
 
   void _logError(Object exception, StackTrace stackTrace) {
@@ -148,26 +153,41 @@ class AutoExportUtils {
   }
 
   /// Performs an automatic export of the database if it is needed.
-  Future<void> performAutoExportIfNeeded() async {
+  ///
+  /// If another import or export is running, it is skipped and tried again at the next startup.
+  ///
+  /// Returns `true` only if this export was started and failed, not if it was not needed or skipped.
+  Future<bool> performAutoExportIfNeeded() async {
     if (!_shouldPerformAutoExport()) {
-      return;
+      return false;
     }
 
-    final encrypt = PreferenceKey.autoExportEncryption.preferenceOrDefault;
-    final password = await PreferenceKey.autoExportPassword.preferenceOrDefaultSecure;
+    var failed = false;
+    await backupRunningNotifier.run(() async => failed = !await _performAutoExport());
 
+    return failed;
+  }
+
+  /// Performs an automatic export of the database.
+  ///
+  /// Returns whether the database was exported.
+  Future<bool> _performAutoExport() async {
     var exported = false;
     try {
+      final encrypt = PreferenceKey.autoExportEncryption.preferenceOrDefault;
+      // Only read the secure storage when needed, so that its failure does not prevent an export without encryption
+      final password = encrypt ? await PreferenceKey.autoExportPassword.preferenceOrDefaultSecure : null;
+
       exported = await ManualBackupService().autoExportAsJson(encrypt, password);
     } catch (exception, stackTrace) {
       logger.e(exception.toString(), exception, stackTrace);
     }
 
-    autoExportFailed = !exported;
-
     // Only save the date of a successful export, so that a failed one is tried again at the next startup
     if (exported) {
       await PreferenceKey.lastAutoExportDate.set(DateTime.now().toIso8601String());
     }
+
+    return exported;
   }
 }

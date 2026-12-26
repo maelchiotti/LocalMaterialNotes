@@ -17,7 +17,7 @@ full_description: |
       <b>Organize</b>
   </p>
   <ul>
-      <li>Search though your notes</li>
+      <li>Search through the titles and contents of your notes</li>
       <li>Sort your notes by date or title, in ascending or descending order</li>
       <li>Display your notes in a list or a grid view</li>
       <li>Pin and archive your notes</li>
@@ -38,9 +38,9 @@ full_description: |
   </p>
   <ul>
       <li>Share text from other applications to add it directly to a note</li>
-      <li>Share your notes as text</li>
+      <li>Copy and share your notes as plain text or Markdown</li>
       <li>Export your notes as JSON, manually or automatically, and import them back</li>
-      <li>Export your notes as Markdown</li>
+      <li>Export your notes as plain text or Markdown</li>
   </ul>
 
   <p>
@@ -49,7 +49,7 @@ full_description: |
   <ul>
       <li>Never worry about how your data is handled: it cannot leave your device
       as the application doesn't have any internet permissions</li>
-      <li>Lock the application, a specific notes, or all notes with a specific tag</li>
+      <li>Lock the application, a specific note, or all notes with a specific tag</li>
       <li>Encrypt your JSON exports</li>
   </ul>
 

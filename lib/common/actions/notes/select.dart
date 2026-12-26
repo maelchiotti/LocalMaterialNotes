@@ -32,4 +32,6 @@ void exitNotesSelectionMode(BuildContext context, WidgetRef ref, {required NoteS
   unselectAllNotes(context, ref, notesStatus: notesStatus);
 
   isNotesSelectionModeNotifier.value = false;
+
+  canPopNotifier.update();
 }

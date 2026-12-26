@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../common/constants/constants.dart';
 import '../../../../common/constants/paddings.dart';
 import '../../../../common/extensions/build_context_extension.dart';
 import '../../../../models/note/note.dart';
@@ -14,6 +13,7 @@ class PlainTextEditor extends ConsumerStatefulWidget {
     super.key,
     required this.note,
     required this.readOnly,
+    required this.focusNode,
     required this.autofocus,
     required this.onChanged,
   });
@@ -23,6 +23,9 @@ class PlainTextEditor extends ConsumerStatefulWidget {
 
   /// Whether the text fields are read only.
   final bool readOnly;
+
+  /// The focus node of the text field.
+  final FocusNode focusNode;
 
   /// Whether the text field should request focus.
   final bool autofocus;
@@ -63,7 +66,7 @@ class _PlainTextEditorState extends ConsumerState<PlainTextEditor> {
       padding: Paddings.pageHorizontal,
       child: TextField(
         controller: contentTextController,
-        focusNode: editorFocusNode,
+        focusNode: widget.focusNode,
         readOnly: widget.readOnly,
         autofocus: widget.autofocus,
         maxLines: null,

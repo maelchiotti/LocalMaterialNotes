@@ -1005,10 +1005,6 @@
   "@dialog_export_encryption_switch": {
     "description": "Text for the switch to toggle the encryption of the export in the dialog to manually or automatically exporting the notes as JSON."
   },
-  "dialog_export_encryption_description": "筆記的標題和內容將使用您的密碼加密。密碼應該隨機產生、長度恰好 32 個字元、高強度 (包含至少 1 個小寫、1 個大寫、1 個數字和 1 個特殊字元) 並安全地妥為保管。",
-  "@dialog_export_encryption_description": {
-    "description": "Description for the encryption feature when the switch to toggle the encryption of the export is enabled."
-  },
   "dialog_export_encryption_secondary_description_auto": "此後所有自動匯出皆將使用此密碼。",
   "@dialog_export_encryption_secondary_description_auto": {
     "description": "Secondary description for the encryption feature in the case of an automatic export."

@@ -44,13 +44,13 @@ class NotesSelectionAppBar extends ConsumerWidget {
   ) async {
     switch (menuOption) {
       case SelectionAvailableMenuOption.copy:
-        await copyNotes(context, notes: notes);
+        await copyNotes(context, notes: notes, selectFormat: true);
       case SelectionAvailableMenuOption.share:
-        await shareNotes(context, notes: notes);
+        await shareNotes(context, notes: notes, selectFormat: true);
       case SelectionAvailableMenuOption.togglePin:
-        await togglePinNotes(context, ref, notes: notes);
+        await togglePinNotes(context, ref, notes: notes, exitSelectionMode: true);
       case SelectionAvailableMenuOption.toggleLock:
-        await toggleLockNotes(context, ref, notes: notes);
+        await toggleLockNotes(context, ref, notes: notes, exitSelectionMode: true);
       case SelectionAvailableMenuOption.addLabels:
         await addLabels(context, ref, notes: notes);
       case SelectionAvailableMenuOption.archive:
@@ -69,11 +69,13 @@ class NotesSelectionAppBar extends ConsumerWidget {
   ) async {
     switch (menuOption) {
       case SelectionArchivedMenuOption.copy:
-        await copyNotes(context, notes: notes);
+        await copyNotes(context, notes: notes, selectFormat: true);
       case SelectionArchivedMenuOption.share:
-        await shareNotes(context, notes: notes);
+        await shareNotes(context, notes: notes, selectFormat: true);
       case SelectionArchivedMenuOption.unarchive:
         await unarchiveNotes(context, ref, notes: notes);
+      case SelectionArchivedMenuOption.delete:
+        await deleteNotes(context, ref, notes: notes);
     }
   }
 
@@ -116,6 +118,7 @@ class NotesSelectionAppBar extends ConsumerWidget {
         Padding(padding: Paddings.appBarSeparator, child: Separator.vertical(indent: 16)),
         if (notesStatus == NoteStatus.available)
           PopupMenuButton<SelectionAvailableMenuOption>(
+            enabled: selectedNotes.isNotEmpty,
             itemBuilder: (context) => ([
               SelectionAvailableMenuOption.copy.popupMenuItem(context),
               SelectionAvailableMenuOption.share.popupMenuItem(context),
@@ -131,16 +134,19 @@ class NotesSelectionAppBar extends ConsumerWidget {
           ),
         if (notesStatus == NoteStatus.archived)
           PopupMenuButton<SelectionArchivedMenuOption>(
+            enabled: selectedNotes.isNotEmpty,
             itemBuilder: (context) => ([
               SelectionArchivedMenuOption.copy.popupMenuItem(context),
               SelectionArchivedMenuOption.share.popupMenuItem(context),
               const PopupMenuDivider(),
               SelectionArchivedMenuOption.unarchive.popupMenuItem(context),
+              SelectionArchivedMenuOption.delete.popupMenuItem(context),
             ]),
             onSelected: (menuOption) => onArchivedMenuOptionSelected(context, ref, selectedNotes, menuOption),
           ),
         if (notesStatus == NoteStatus.deleted)
           PopupMenuButton<SelectionDeletedMenuOption>(
+            enabled: selectedNotes.isNotEmpty,
             itemBuilder: (context) => ([
               SelectionDeletedMenuOption.restore.popupMenuItem(context),
               SelectionDeletedMenuOption.deletePermanently.popupMenuItem(context),

@@ -1005,10 +1005,6 @@
   "@dialog_export_encryption_switch": {
     "description": "Text for the switch to toggle the encryption of the export in the dialog to manually or automatically exporting the notes as JSON."
   },
-  "dialog_export_encryption_description": "Назва та вміст нотаток будуть зашифровані за допомогою вашого пароля. Він має бути згенерований випадковим чином, складатися рівно з 32 символів, бути надійним (принаймні 1 мала літера, 1 велика літера, 1 цифра та 1 спеціальний символ) та надійно зберігатися.",
-  "@dialog_export_encryption_description": {
-    "description": "Description for the encryption feature when the switch to toggle the encryption of the export is enabled."
-  },
   "dialog_export_encryption_secondary_description_auto": "Цей пароль буде використано для всіх майбутніх автоматичних експортів.",
   "@dialog_export_encryption_secondary_description_auto": {
     "description": "Secondary description for the encryption feature in the case of an automatic export."

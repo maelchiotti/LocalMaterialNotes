@@ -1,0 +1,14 @@
+AJOUTÉ
+- Recherche dans le contenu des notes
+- Copie, partage et export en texte brut ou Markdown
+- Dates sur les vignettes des notes
+- Cochage et tri des listes en lecture
+
+MODIFIÉ
+- Mot de passe de sauvegarde de toute longueur, chiffrement renforcé (illisible par les anciennes versions)
+- Retour à la ligne dans les listes
+
+CORRIGÉ
+- Notes ou modifications perdues dans l'éditeur
+- Listes de libellés obsolètes montrant des notes verrouillées
+- Problèmes d'annulation, de sélection et d'export

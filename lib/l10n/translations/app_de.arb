@@ -1021,10 +1021,6 @@
   "@dialog_export_encryption_switch": {
     "description": "Text for the switch to toggle the encryption of the export in the dialog to manually or automatically exporting the notes as JSON."
   },
-  "dialog_export_encryption_description": "Der Titel und der Inhalt der Notiz werden mit deinem Passwort verschlüsselt. Es sollte zufällig generiert, 32 Zeichen lang, stark (mindestens 1 Kleinbuchstabe, 1 Großbuchstabe, 1 Ziffer, 1 Sonderzeichen) und sicher gespeichert sein.",
-  "@dialog_export_encryption_description": {
-    "description": "Description for the encryption feature when the switch to toggle the encryption of the export is enabled."
-  },
   "dialog_export_encryption_secondary_description_auto": "Passwort, das für alle zukünftigen automatischen Exporte genutzt wird.",
   "@dialog_export_encryption_secondary_description_auto": {
     "description": "Secondary description for the encryption feature in the case of an automatic export."

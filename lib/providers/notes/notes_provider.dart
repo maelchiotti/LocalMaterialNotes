@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:collection/collection.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -7,6 +9,7 @@ import '../../models/label/label.dart';
 import '../../models/note/note.dart';
 import '../../models/note/note_status.dart';
 import '../../services/notes/notes_service.dart';
+import '../notifiers/notifiers.dart';
 
 part 'notes_provider.g.dart';
 
@@ -37,18 +40,17 @@ class Notes extends _$Notes {
       logger.e(exception.toString(), exception, stackTrace);
     }
 
+    // Keep the selection, which is not stored in the database, as the list can be reloaded while it is in progress
+    final selectedNotes = {...?state.value?.where((note) => note.selected)};
+    for (final note in notes) {
+      note.selected = selectedNotes.contains(note);
+    }
+
     final sortedNotes = notes.sorted();
 
     state = AsyncData(sortedNotes);
 
     return sortedNotes;
-  }
-
-  /// Sorts the notes.
-  void sort() {
-    final sortedNotes = (state.value ?? []).sorted();
-
-    state = AsyncData(sortedNotes);
   }
 
   /// Saves the [editedNote] to the database.
@@ -66,14 +68,17 @@ class Notes extends _$Notes {
     }
 
     final notes = (state.value ?? []);
-    if (editedNote.deleted) {
-      notes.remove(editedNote);
-    } else {
+    // The status of the note can change while it is being saved,
+    // and the label of this provider can be removed from the note while it is open
+    if (_shouldShow(editedNote)) {
       notes.addOrUpdate(editedNote);
+    } else {
+      notes.remove(editedNote);
     }
 
     state = AsyncData(notes.sorted());
     _updateUnlabeledProvider();
+    _updateLabeledProviders(editedNote.labels);
 
     return true;
   }
@@ -94,9 +99,13 @@ class Notes extends _$Notes {
 
     final notes = (state.value ?? []);
 
-    // If this provider is labeled and the label was removed from the note, then remove it from the state
-    if (label != null && !note.labels.contains(label)) {
-      notes.remove(note);
+    // If this provider is labeled, then add the note to the state or remove it depending on its new labels
+    if (label != null) {
+      if (_shouldShow(note)) {
+        notes.addOrUpdate(note);
+      } else {
+        notes.remove(note);
+      }
     }
 
     // If the note is empty and has no labels, then remove it from the state
@@ -129,7 +138,8 @@ class Notes extends _$Notes {
 
     state = AsyncData(notes.sorted());
     _updateUnlabeledProvider();
-    _updateLabeledProviders(selectedLabels);
+    // Also update the lists of the other labels of the notes, which show their labels and depend on the locked ones
+    _updateLabeledProviders(notesWhereToAdd.expand((note) => note.labels));
 
     return true;
   }
@@ -138,24 +148,20 @@ class Notes extends _$Notes {
   Future<bool> togglePin(List<Note> notesToToggle) async {
     _checkStatus([NoteStatus.available, NoteStatus.archived]);
 
-    for (final note in notesToToggle) {
+    final saved = await _change(notesToToggle, (note) {
       note.pinned = !note.pinned;
-    }
-
-    try {
-      await _notesService.putAll(notesToToggle);
-    } catch (exception, stackTrace) {
-      logger.e(exception.toString(), exception, stackTrace);
-
+    });
+    if (!saved) {
       return false;
     }
 
     final notes = (state.value ?? [])
       ..removeWhere((note) => notesToToggle.contains(note))
-      ..addAll(notesToToggle);
+      ..addAll(notesToToggle.where(_shouldShow));
 
     state = AsyncData(notes.sorted());
     _updateUnlabeledProvider();
+    _updateLabeledProviders(notesToToggle.expand((note) => note.labels));
 
     return true;
   }
@@ -167,55 +173,48 @@ class Notes extends _$Notes {
     // Ignore empty notes (in a copy, to leave the list of the caller unchanged)
     notesToToggle = notesToToggle.where((note) => !note.isEmpty).toList();
 
-    for (final note in notesToToggle) {
+    final saved = await _change(notesToToggle, (note) {
       note.locked = !note.locked;
-    }
-
-    try {
-      await _notesService.putAll(notesToToggle);
-    } catch (exception, stackTrace) {
-      logger.e(exception.toString(), exception, stackTrace);
-
+    });
+    if (!saved) {
       return false;
     }
 
     final notes = (state.value ?? [])
       ..removeWhere((note) => notesToToggle.contains(note))
-      ..addAll(notesToToggle);
+      ..addAll(notesToToggle.where(_shouldShow));
 
     state = AsyncData(notes.sorted());
     _updateUnlabeledProvider();
+    _updateLabeledProviders(notesToToggle.expand((note) => note.labels));
 
     return true;
   }
 
   /// Sets whether the [notesToSet] are archived to [archived] in the database.
+  ///
+  /// If they are deleted, they are also restored from the bin.
   Future<bool> setArchived(List<Note> notesToSet, bool archived) async {
-    _checkStatus([NoteStatus.available, NoteStatus.archived]);
+    _checkStatus([NoteStatus.available, NoteStatus.archived, NoteStatus.deleted]);
 
     // Ignore empty notes (in a copy, to leave the list of the caller unchanged)
     notesToSet = notesToSet.where((note) => !note.isEmpty).toList();
 
-    for (final note in notesToSet) {
+    final saved = await _change(notesToSet, (note) {
       note.pinned = false;
       note.deleted = false;
+      note.deletedTime = null;
       note.archived = archived;
-    }
-
-    try {
-      await _notesService.putAll(notesToSet);
-    } catch (exception, stackTrace) {
-      logger.e(exception.toString(), exception, stackTrace);
-
+      note.archivedTime = archived ? DateTime.timestamp() : null;
+    });
+    if (!saved) {
       return false;
     }
 
-    state = AsyncData(await get());
+    // The notes were entirely written, including the changes that an editor could not save
+    unsavedNotes.removeAll(notesToSet);
 
-    _updateUnlabeledProvider();
-    _updateStatusProvider(NoteStatus.available);
-    _updateStatusProvider(NoteStatus.archived);
-    _updateStatusProvider(NoteStatus.deleted);
+    await _updateAllProviders(notesToSet);
 
     return true;
   }
@@ -224,27 +223,51 @@ class Notes extends _$Notes {
   Future<bool> setDeleted(List<Note> notesToSet, bool deleted) async {
     _checkStatus([NoteStatus.available, NoteStatus.archived, NoteStatus.deleted]);
 
-    for (final note in notesToSet) {
+    final saved = await _change(notesToSet, (note) {
       note.pinned = false;
       note.archived = false;
+      note.archivedTime = null;
       note.deleted = deleted;
       note.deletedTime = deleted ? DateTime.timestamp() : null;
+    });
+    if (!saved) {
+      return false;
     }
 
+    // The notes were entirely written, including the changes that an editor could not save
+    unsavedNotes.removeAll(notesToSet);
+
+    await _updateAllProviders(notesToSet);
+
+    return true;
+  }
+
+  /// Gives their previous state back to the notes of [restoreStates] with the functions of [Note.captureState].
+  ///
+  /// Only the state is restored: the changes made to the content of the notes in the meantime are kept, including those
+  /// of the [openNote], and the notes that were permanently deleted are ignored.
+  Future<bool> restoreStates(Map<Note, void Function(Note note)> restoreStates, {Note? openNote}) async {
+    final revertOpenNote = openNote?.captureState();
+
+    final List<Note> restoredNotes;
     try {
-      await _notesService.putAll(notesToSet);
+      restoredNotes = await _notesService.updateCurrent(restoreStates.keys, (note) {
+        // No action that can be undone changes the lock, so keep it if it was toggled in the meantime
+        final locked = note.locked;
+        restoreStates[note]!(note);
+        note.locked = locked;
+      }, openNote: openNote);
     } catch (exception, stackTrace) {
       logger.e(exception.toString(), exception, stackTrace);
+
+      if (openNote != null) {
+        revertOpenNote?.call(openNote);
+      }
 
       return false;
     }
 
-    state = AsyncData(await get());
-
-    _updateUnlabeledProvider();
-    _updateStatusProvider(NoteStatus.available);
-    _updateStatusProvider(NoteStatus.archived);
-    _updateStatusProvider(NoteStatus.deleted);
+    await _updateAllProviders(restoredNotes);
 
     return true;
   }
@@ -283,25 +306,37 @@ class Notes extends _$Notes {
     return true;
   }
 
-  /// Removes the empty notes.
-  Future<void> removeEmpty() async {
-    final emptyNotes = state.value?.where((note) => note.isEmpty).toList() ?? [];
+  /// Returns the notes of this provider that are empty.
+  ///
+  /// They can be outdated copies of notes edited through another provider, that now have some content.
+  List<Note> getEmpty() => state.value?.where((note) => note.isEmpty).toList() ?? [];
+
+  /// Removes the [emptyNotes], except the ones that have some content in the database or some unsaved changes.
+  Future<void> removeEmpty(List<Note> emptyNotes) async {
+    emptyNotes = emptyNotes.where((note) => !unsavedNotes.contains(note)).toList();
+
     if (emptyNotes.isEmpty) {
       return;
     }
 
+    // Read the labels before deleting the notes, as they are loaded lazily from the database
+    final labels = emptyNotes.expand((note) => note.labels).toList();
+
+    final List<Note> deletedNotes;
     try {
-      await _notesService.deleteAll(emptyNotes);
+      deletedNotes = await _notesService.deleteAllEmpty(emptyNotes);
     } catch (exception, stackTrace) {
       logger.e(exception.toString(), exception, stackTrace);
+
+      return;
     }
 
     var notes = state.value ?? [];
-    notes = notes..removeWhere((note) => emptyNotes.contains(note));
+    notes = notes..removeWhere((note) => deletedNotes.contains(note));
 
     state = AsyncData([...notes]);
     _updateUnlabeledProvider();
-    _updateLabeledProviders(emptyNotes.expand((note) => note.labels));
+    _updateLabeledProviders(labels);
   }
 
   /// Toggles whether the [noteToToggle] is selected.
@@ -321,12 +356,65 @@ class Notes extends _$Notes {
     ]);
   }
 
+  /// Applies the [change] to each of the [notes] and saves them to the database.
+  ///
+  /// If they cannot be saved, reverts the [change].
+  ///
+  /// Returns `true` if the [notes] were saved, `false` otherwise.
+  Future<bool> _change(List<Note> notes, void Function(Note note) change) async {
+    final revertChanges = <void Function()>[];
+
+    try {
+      await _notesService.update(notes, (note) {
+        final restoreState = note.captureState();
+        revertChanges.add(() => restoreState(note));
+
+        change(note);
+      });
+    } catch (exception, stackTrace) {
+      logger.e(exception.toString(), exception, stackTrace);
+
+      for (final revertChange in revertChanges) {
+        revertChange();
+      }
+
+      // The list can have been refreshed with the change while it was being saved
+      final currentNotes = state.value;
+      if (currentNotes != null) {
+        final missingNotes = notes.where((note) => _shouldShow(note) && !currentNotes.contains(note));
+        state = AsyncData([...currentNotes, ...missingNotes].sorted());
+      }
+
+      return false;
+    }
+
+    return true;
+  }
+
+  /// Returns whether the [note] belongs to the list of this provider, depending on its [status] and [label].
+  ///
+  /// The labels are compared by name, as `IsarLinks.contains` compares the IDs, which change if a label is recreated.
+  bool _shouldShow(Note note) {
+    return note.status == status && (label == null || note.labels.any((noteLabel) => noteLabel == label));
+  }
+
   /// Checks that the current [status] is one of [statuses].
   void _checkStatus(List<NoteStatus> statuses) {
     assert(
       statuses.contains(status),
       'This method of the notes provider cannot be called when its status is not editable: $status',
     );
+  }
+
+  /// Updates this provider and all the others that can show the [notes], after their status changed.
+  Future<void> _updateAllProviders(List<Note> notes) async {
+    state = AsyncData(await get());
+
+    _updateUnlabeledProvider();
+    _updateStatusProvider(NoteStatus.available);
+    _updateStatusProvider(NoteStatus.archived);
+    _updateStatusProvider(NoteStatus.deleted);
+    _updateLabeledProviders(notes.expand((note) => note.labels));
   }
 
   /// Updates the unlabeled notes provider if this provider is a provider filtered by a label.
@@ -336,14 +424,21 @@ class Notes extends _$Notes {
     }
   }
 
-  /// Updates the labeled notes providers except this one it is a provider filtered by a label.
+  /// Updates the notes providers filtered by one of the [labels], except this one.
+  ///
+  /// Each provider holds its own instances of the notes, so a change made through this one is not visible in the others.
+  /// Only the available notes can be filtered by a label. The providers that were never used are skipped, as they will
+  /// read the notes from the database when they are created.
   void _updateLabeledProviders(Iterable<Label> labels) {
-    for (final label in labels) {
-      if (label == this.label) {
+    for (final label in labels.toSet()) {
+      if (status == NoteStatus.available && label == this.label) {
         continue;
       }
 
-      ref.read(notesProvider(status: status, label: label).notifier).get();
+      final labeledProvider = notesProvider(status: NoteStatus.available, label: label);
+      if (ref.exists(labeledProvider)) {
+        unawaited(ref.read(labeledProvider.notifier).get());
+      }
     }
   }
 

@@ -16,6 +16,7 @@ class PlainTextNote extends Note {
     super.locked,
     required super.createdTime,
     required super.editedTime,
+    super.archivedTime,
     super.deletedTime,
     required super.title,
     super.type = NoteType.plainText,
@@ -47,19 +48,9 @@ class PlainTextNote extends Note {
   /// Plain text note from [json] data.
   factory PlainTextNote.fromJson(Map<String, dynamic> json) => _$PlainTextNoteFromJson(json);
 
-  /// Plain text note from [json] data, encrypted with [password].
-  factory PlainTextNote.fromJsonEncrypted(Map<String, dynamic> json, String password) => _$PlainTextNoteFromJson(json)
-    ..title = (json['title'] as String).isEmpty ? '' : EncryptionUtils().decrypt(password, json['title'] as String)
-    ..content = EncryptionUtils().decrypt(password, json['content'] as String);
-
   /// Plain text note to JSON.
   @override
   Map<String, dynamic> toJson() => _$PlainTextNoteToJson(this);
-
-  @override
-  Note encrypted(String password) => this
-    ..title = isTitleEmpty ? '' : EncryptionUtils().encrypt(password, title)
-    ..content = EncryptionUtils().encrypt(password, content);
 
   @ignore
   @override

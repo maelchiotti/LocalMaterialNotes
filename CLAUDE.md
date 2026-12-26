@@ -95,6 +95,7 @@ Whenever you edit or modify any `.dart` file under `lib/` in this project:
 - Every issue and pull request is assigned to `maelchiotti` and added to the GitHub project <https://github.com/users/maelchiotti/projects/2>. The pull request body starts with `Closes #<issue>.`, so that the issue is linked to it and closed by the merge.
 - The release is a pull request from the version branch into `main`, titled `vX.Y.Z` and squash-merged. Every push to `main` runs the release workflow (Play Store and GitHub release). The
   `release` skill prepares it.
+- No AI attribution anywhere: no `Co-Authored-By` trailer, "Generated with" line or session link in the commits, pull requests, issues and comments, and the commits are authored by the maintainer. Say so in the instructions of the workers and subagents.
 - CI on each push: analyze and format (`.github/workflows/dart.yaml`). On each pull request: build the Isar libraries and the APK (`build.yaml`).
 
 ## Skills

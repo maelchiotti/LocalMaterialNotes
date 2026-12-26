@@ -6,9 +6,10 @@ import 'package:flutter_checklist/checklist.dart';
 import 'package:isar_community/isar.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:remove_markdown/remove_markdown.dart';
+import 'package:sanitize_filename/sanitize_filename.dart';
 
 import '../../../common/constants/constants.dart';
-import '../../common/files/encryption_utils.dart';
+import '../../common/extensions/date_time_extensions.dart';
 import '../../common/preferences/enums/sort_method.dart';
 import '../../common/preferences/preference_key.dart';
 import '../label/label.dart';
@@ -66,6 +67,9 @@ sealed class Note implements Comparable<Note> {
   /// The last time when the note was edited (title or content).
   DateTime editedTime;
 
+  /// The time when the note was archived (if applicable).
+  DateTime? archivedTime;
+
   /// The time when the note was deleted (if applicable).
   DateTime? deletedTime;
 
@@ -92,13 +96,11 @@ sealed class Note implements Comparable<Note> {
     this.locked = false,
     required this.createdTime,
     required this.editedTime,
+    this.archivedTime,
     this.deletedTime,
     required this.title,
     required this.type,
   }) : assert(!(archived && deleted), 'A note cannot be archived and deleted at the same time');
-
-  /// Returns this note with the [title] and the content encrypted using the [password].
-  Note encrypted(String password);
 
   /// The status of the note.
   @ignore
@@ -110,6 +112,23 @@ sealed class Note implements Comparable<Note> {
     }
 
     return NoteStatus.available;
+  }
+
+  /// Captures whether the note is pinned, locked, archived and deleted.
+  ///
+  /// Returns a function that gives this state to a note, which can be another instance of this one.
+  void Function(Note note) captureState() {
+    final Note(:pinned, :locked, :archived, :archivedTime, :deleted, :deletedTime) = this;
+
+    return (note) {
+      note
+        ..pinned = pinned
+        ..locked = locked
+        ..archived = archived
+        ..archivedTime = archivedTime
+        ..deleted = deleted
+        ..deletedTime = deletedTime;
+    };
   }
 
   /// Note to JSON.
@@ -127,9 +146,40 @@ sealed class Note implements Comparable<Note> {
   @ignore
   String get contentPreview;
 
-  /// The title and the content joined together to be shared as a single text.
+  /// The title and the content as plain text, joined together.
   @ignore
-  String get shareText => '$title\n\n$contentPreview';
+  String get asText {
+    // Not the content as text, which loses the state of the checkboxes of the rich text notes
+    final content = contentPreview;
+
+    return isTitleEmpty ? content : '$title\n\n$content'.trim();
+  }
+
+  /// The title as a heading and the content as Markdown, joined together.
+  @ignore
+  String get asMarkdown {
+    final content = contentAsMarkdown.trim();
+
+    return isTitleEmpty ? content : '# $title\n\n$content'.trim();
+  }
+
+  /// The name of a file of this note, without extension: the title and the creation time, sanitized.
+  ///
+  /// The title is shortened because Android limits the names to 255 bytes, which must also fit the creation time,
+  /// the number that makes the name unique and the extension.
+  @ignore
+  String get fileNameWithoutExtension {
+    const titleMaxBytes = 200;
+
+    var shortTitle = title;
+    final titleBytes = utf8.encode(title);
+    if (titleBytes.length > titleMaxBytes) {
+      // Remove the replacement character left by a character cut in the middle
+      shortTitle = utf8.decode(titleBytes.sublist(0, titleMaxBytes), allowMalformed: true).replaceAll('\uFFFD', '');
+    }
+
+    return sanitizeFilename('$shortTitle (${createdTime.filename})'.trim());
+  }
 
   /// The number of words in the content.
   @ignore
@@ -196,9 +246,17 @@ sealed class Note implements Comparable<Note> {
   ///   2. The sort method chosen by the user.
   @override
   int compareTo(Note other) {
-    final sortMethod = SortMethod.fromPreference();
-    final sortAscending = PreferenceKey.sortAscending.preferenceOrDefault;
+    return compareWith(
+      other,
+      sortMethod: SortMethod.fromPreference(),
+      sortAscending: PreferenceKey.sortAscending.preferenceOrDefault,
+    );
+  }
 
+  /// Compares this note to the [other] one with the [sortMethod] and [sortAscending].
+  ///
+  /// Doesn't read the preferences, so that it can be used in an isolate.
+  int compareWith(Note other, {required SortMethod sortMethod, required bool sortAscending}) {
     if (pinned && !other.pinned) {
       return -1;
     } else if (!pinned && other.pinned) {

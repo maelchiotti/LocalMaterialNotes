@@ -547,6 +547,16 @@
   "@settings_auto_export_frequency": {
     "description": "Title of the settings tile to choose the frequency of the automatic exports."
   },
+  "settings_auto_export_frequency_value": "Cada {frequency, select, 1{day} 3{3 days} 7{week} 14{2 weeks} 30{month} other{}}",
+  "@settings_auto_export_frequency_value": {
+    "description": "Frequency of the automatic exports.",
+    "placeholders": {
+      "frequency": {
+        "description": "Frequency in days.",
+        "type": "String"
+      }
+    }
+  },
   "settings_auto_export_frequency_description": "Frecuencia de la exportación automática",
   "@settings_auto_export_frequency_description": {
     "description": "Description of the settings tile to choose the frequency of the automatic exports of the notes."
@@ -566,6 +576,18 @@
   "settings_auto_export_directory_description": "Directorio donde almacenar las exportaciones automáticas",
   "@settings_auto_export_directory_description": {
     "description": "Description of the settings tile to choose the directory where to save the automatic exports."
+  },
+  "settings_auto_export_directory_default": "Almacenamiento dela aplicación (default)",
+  "@settings_auto_export_directory_default": {
+    "description": "Value of the settings tile to choose the directory where to save the automatic exports, when no directory was chosen and the exports are saved in the storage of the application."
+  },
+  "settings_auto_export_directory_internal_storage": "Almacenamiento interno",
+  "@settings_auto_export_directory_internal_storage": {
+    "description": "Name of the internal storage of the device, shown before the path of the directory where to save the automatic exports."
+  },
+  "settings_auto_export_directory_external_storage": "Almacenamiento externo",
+  "@settings_auto_export_directory_external_storage": {
+    "description": "Name of an external storage of the device (SD card, USB drive), shown before the path of the directory where to save the automatic exports."
   },
   "settings_security": "Seguridad",
   "@settings_security": {
@@ -1020,10 +1042,6 @@
   "dialog_export_encryption_switch": "Encriptar la exportación JSON",
   "@dialog_export_encryption_switch": {
     "description": "Text for the switch to toggle the encryption of the export in the dialog to manually or automatically exporting the notes as JSON."
-  },
-  "dialog_export_encryption_description": "El título y el contenido de las notas serán cifrados usando su contraseña. Debe ser generado aleatoriamente, exactamente 32 caracteres de largo, fuerte (al menos 1 minúscula, 1 mayúscula, 1 número y 1 carácter especial) y almacenado de forma segura.",
-  "@dialog_export_encryption_description": {
-    "description": "Description for the encryption feature when the switch to toggle the encryption of the export is enabled."
   },
   "dialog_export_encryption_secondary_description_auto": "Esta contraseña se utilizará para todas las exportaciones automáticas futuras.",
   "@dialog_export_encryption_secondary_description_auto": {

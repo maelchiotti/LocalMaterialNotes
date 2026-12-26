@@ -50,13 +50,13 @@ class _PasswordFieldState extends State<PasswordField> {
 
   /// Validates the [password].
   ///
-  /// The password must be exactly 32 characters long and be strong.
+  /// The password must be strong, see [StringExtension.isStrongPassword].
   String? _validatePassword(String? password) {
     if (password == null || password.isEmpty) {
       return null;
     }
 
-    if (!(password.length == 32) || !password.isStrongPassword) {
+    if (!password.isStrongPassword) {
       return context.l.dialog_export_encryption_password_invalid;
     }
 
@@ -110,7 +110,6 @@ class _PasswordFieldState extends State<PasswordField> {
               obscureText: _obscurePassword,
               autocorrect: false,
               enableSuggestions: false,
-              maxLength: 32,
               validator: _validatePassword,
               onChanged: (_) => _onChanged(),
               onEditingComplete: _onEditingComplete,

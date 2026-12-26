@@ -53,6 +53,11 @@ Future<List<Label>?> selectLabels(BuildContext context, WidgetRef ref, {required
 
 /// Asks the user to select the labels to add to the [notes].
 Future<List<Label>?> addLabels(BuildContext context, WidgetRef ref, {required List<Note> notes}) async {
+  // The selection can be empty, as unselecting all the notes doesn't exit the selection mode
+  if (notes.isEmpty) {
+    return null;
+  }
+
   if (ref.read(labelsListProvider).value == null || ref.read(labelsListProvider).value!.isEmpty) {
     SnackBarUtils().show(context, text: context.l.snack_bar_no_labels);
 

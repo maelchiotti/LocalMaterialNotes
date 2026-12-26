@@ -11,6 +11,7 @@ import '../../common/extensions/build_context_extension.dart';
 import '../../common/navigation/app_bars/notes/editor_app_bar.dart';
 import '../../common/navigation/top_navigation.dart';
 import '../../common/preferences/preference_key.dart';
+import '../../common/ui/snack_bar_utils.dart';
 import '../../common/widgets/placeholders/loading_placeholder.dart';
 import '../../models/note/note.dart';
 import '../../models/note/note_status.dart';
@@ -27,8 +28,14 @@ import 'widgets/toolbar/toolbar.dart';
 
 /// Editor page.
 class EditorPage extends ConsumerStatefulWidget {
-  /// Page allowing to edit a note.
-  const EditorPage({super.key, required this.isNewNote});
+  /// Page allowing to edit the [note].
+  const EditorPage({super.key, required this.note, required this.isNewNote});
+
+  /// The note to edit.
+  ///
+  /// Several editors can be opened on top of each other, for example when sharing a text to the application. Each one
+  /// must only use its own note, and not the current one, which is the note of the last opened editor.
+  final Note note;
 
   /// Whether the note was just created.
   final bool isNewNote;
@@ -41,6 +48,20 @@ class _EditorState extends ConsumerState<EditorPage> {
   Timer? saveDebounce;
   Note? pendingNote;
 
+  /// The last save that was started, which can still be running.
+  Future<void>? lastSave;
+
+  /// The number of saves that were started, to only use the result of the last one when several are running.
+  int savesCount = 0;
+
+  /// Whether the last save failed, to only tell it once to the user while the failure lasts.
+  bool saveFailed = false;
+
+  /// Focus node of the content editor.
+  ///
+  /// Not shared between the editors, otherwise they would all be connected to the keyboard at the same time.
+  final editorFocusNode = FocusNode(debugLabel: 'Editor focus node');
+
   FleatherController? _fleatherController;
   RichTextNote? _fleatherControllerNote;
 
@@ -51,7 +72,9 @@ class _EditorState extends ConsumerState<EditorPage> {
   void initState() {
     super.initState();
 
-    appLifecycleListener = AppLifecycleListener(onPause: savePendingNote);
+    appLifecycleListener = AppLifecycleListener(onPause: () => unawaited(savePendingNote()));
+    currentNoteNotifier.addListener(onCurrentNoteChanged);
+    openNotes.add(widget.note);
 
     // If this is a new note, force the editor to be in edit mode on first build
     if (widget.isNewNote) {
@@ -62,16 +85,13 @@ class _EditorState extends ConsumerState<EditorPage> {
   @override
   void dispose() {
     appLifecycleListener.dispose();
+    currentNoteNotifier.removeListener(onCurrentNoteChanged);
+    openNotes.remove(widget.note);
 
-    savePendingNote(globalRef);
+    unawaited(saveAndRemoveEmpty());
 
-    // ignore: riverpod_lint/avoid_ref_inside_state_dispose
-    globalRef.read(notesProvider(status: NoteStatus.available).notifier).removeEmpty();
-    // ignore: riverpod_lint/avoid_ref_inside_state_dispose
-    globalRef.read(notesProvider(status: NoteStatus.archived).notifier).removeEmpty();
-
-    fleatherControllerNotifier.value = null;
     _fleatherController?.dispose();
+    editorFocusNode.dispose();
 
     super.dispose();
   }
@@ -80,28 +100,114 @@ class _EditorState extends ConsumerState<EditorPage> {
     editorFocusNode.requestFocus();
   }
 
-  /// If a save is waiting to happen, performs it immediately.
-  void savePendingNote([WidgetRef? widgetRef]) {
+  /// Saves the pending changes, then removes the empty notes that are not open in another editor.
+  ///
+  /// The empty notes are listed before the save, as a note created while it is in progress is empty but must be kept.
+  /// They are only removed once the saves are finished: until then, a new note can still be empty in the database.
+  ///
+  /// Uses the global reference, as the one of this page cannot be used once it is disposed.
+  Future<void> saveAndRemoveEmpty() async {
+    final availableNotifier = globalRef.read(notesProvider(status: NoteStatus.available).notifier);
+    final archivedNotifier = globalRef.read(notesProvider(status: NoteStatus.archived).notifier);
+    final emptyAvailableNotes = availableNotifier.getEmpty();
+    final emptyArchivedNotes = archivedNotifier.getEmpty();
+
+    // The lists can miss the note of this editor, or hold an outdated copy of it that still has some content
     final note = pendingNote;
-    if (note == null) {
+    if (note != null && note.isEmpty) {
+      (note.archived ? emptyArchivedNotes : emptyAvailableNotes).add(note);
+    }
+
+    // A note open in another editor would lose its labels if it was deleted, then saved again by that editor.
+    // It is removed when its last editor is closed, if it is still empty.
+    emptyAvailableNotes.removeWhere(openNotes.contains);
+    emptyArchivedNotes.removeWhere(openNotes.contains);
+
+    // The timer cannot save the note anymore once this page is disposed
+    saveDebounce?.cancel();
+
+    // Tell the user again if the text cannot be saved, as this is the last attempt
+    saveFailed = false;
+
+    // If the save that is still running fails, the note is pending again
+    await lastSave;
+    await savePendingNote(globalRef);
+
+    // Check again just before each removal, as one of the notes can have been reopened in the meantime
+    await availableNotifier.removeEmpty(emptyAvailableNotes..removeWhere(openNotes.contains));
+    await archivedNotifier.removeEmpty(emptyArchivedNotes..removeWhere(openNotes.contains));
+  }
+
+  /// If a save is waiting to happen, performs it immediately.
+  ///
+  /// A note that was moved to the bin after its save failed is ignored: it cannot be edited, and was saved by the move.
+  Future<void> savePendingNote([WidgetRef? widgetRef]) async {
+    final note = pendingNote;
+    if (note == null || note.deleted) {
       return;
     }
 
     saveDebounce?.cancel();
-    save(note, widgetRef);
+    pendingNote = null;
+
+    await (lastSave = save(note, widgetRef ?? ref));
+  }
+
+  /// Saves the pending changes when an action is about to move the note to another status and close the editor.
+  ///
+  /// The save must start before the status changes: a note that is already in the bin cannot be edited.
+  void onCurrentNoteChanged() {
+    if (currentNoteNotifier.value == null) {
+      unawaited(savePendingNote());
+    }
+  }
+
+  /// Marks the [note] as having changes to save, which also prevents it from being removed as an empty note.
+  void setPendingNote(Note note) {
+    pendingNote = note;
+    unsavedNotes.add(note);
   }
 
   void scheduleSave(Note note) {
-    pendingNote = note;
+    setPendingNote(note);
 
     saveDebounce?.cancel();
-    saveDebounce = Timer(const Duration(milliseconds: 1000), () => save(note));
+    saveDebounce = Timer(const Duration(milliseconds: 1000), () => unawaited(savePendingNote()));
   }
 
-  void save(Note note, [WidgetRef? widgetRef]) {
-    editNote(widgetRef ?? ref, note);
+  void saveImmediately(Note note) {
+    setPendingNote(note);
 
-    pendingNote = null;
+    unawaited(savePendingNote());
+  }
+
+  /// Saves the [note]. If it fails, tells the user and keeps the [note] pending, so that a later save can write it.
+  Future<void> save(Note note, WidgetRef widgetRef) async {
+    final saveNumber = ++savesCount;
+    final saved = await editNote(widgetRef, note);
+
+    // Each save writes the whole note, so only the result of the last one matters
+    if (saveNumber != savesCount) {
+      return;
+    }
+
+    if (saved) {
+      saveFailed = false;
+
+      // The note can have been changed again during the save
+      if (pendingNote == null) {
+        unsavedNotes.remove(note);
+      }
+
+      return;
+    }
+
+    setPendingNote(note);
+
+    if (!saveFailed) {
+      saveFailed = true;
+      SnackBarUtils().showChangeNotSaved();
+    }
   }
 
   FleatherController getFleatherController(RichTextNote note) {
@@ -135,37 +241,41 @@ class _EditorState extends ConsumerState<EditorPage> {
         return ValueListenableBuilder(
           valueListenable: isEditModeNotifier,
           builder: (context, isEditorInEditMode, child) {
-            if (currentNote == null) {
+            // An action moved the note to another status and is closing this editor. If it is not being closed, then the
+            // action was performed in another editor that was opened on top of this one.
+            if (currentNote == null && !(ModalRoute.of(context)?.isActive ?? true)) {
               return const LoadingPlaceholder();
             }
+
+            final note = widget.note;
 
             final showEditorModeButton = PreferenceKey.editorModeButton.preferenceOrDefault;
             final focusTitleOnNewNote = PreferenceKey.focusTitleOnNewNote.preferenceOrDefault;
             final enableLabels = PreferenceKey.enableLabels.preferenceOrDefault;
             final showLabelsListInEditorPage = PreferenceKey.showLabelsListInEditorPage.preferenceOrDefault;
 
-            final readOnly = currentNote.deleted || (showEditorModeButton && !isEditorInEditMode);
+            final readOnly = note.deleted || (showEditorModeButton && !isEditorInEditMode);
             final autofocus = widget.isNewNote && !focusTitleOnNewNote;
-            final showLabelsList =
-                enableLabels && showLabelsListInEditorPage && currentNote.labelsVisibleSorted.isNotEmpty;
+            final showLabelsList = enableLabels && showLabelsListInEditorPage && note.labelsVisibleSorted.isNotEmpty;
 
             Widget contentEditor;
             Widget? toolbar;
-            switch (currentNote) {
+            switch (note) {
               case PlainTextNote note:
                 contentEditor = PlainTextEditor(
                   note: note,
                   readOnly: readOnly,
+                  focusNode: editorFocusNode,
                   autofocus: autofocus,
                   onChanged: scheduleSave,
                 );
               case RichTextNote note:
                 final fleatherController = getFleatherController(note);
-                fleatherControllerNotifier.value = fleatherController;
                 contentEditor = RichTextEditor(
                   note: note,
                   fleatherController: fleatherController,
                   readOnly: readOnly,
+                  focusNode: editorFocusNode,
                   autofocus: autofocus,
                   onChanged: scheduleSave,
                 );
@@ -174,6 +284,7 @@ class _EditorState extends ConsumerState<EditorPage> {
                 contentEditor = MarkdownEditor(
                   note: note,
                   readOnly: readOnly,
+                  focusNode: editorFocusNode,
                   autofocus: autofocus,
                   onChanged: scheduleSave,
                 );
@@ -187,13 +298,22 @@ class _EditorState extends ConsumerState<EditorPage> {
             }
 
             final editor = Scaffold(
-              appBar: const TopNavigation(appbar: EditorAppBar(), notesStatus: NoteStatus.available),
+              appBar: TopNavigation(
+                appbar: EditorAppBar(note: note, fleatherController: _fleatherController),
+                notesStatus: NoteStatus.available,
+              ),
               body: Column(
                 children: [
                   Expanded(
                     child: Column(
                       children: [
-                        TitleEditor(readOnly: readOnly, isNewNote: widget.isNewNote, onSubmitted: requestEditorFocus),
+                        TitleEditor(
+                          note: note,
+                          readOnly: readOnly,
+                          isNewNote: widget.isNewNote,
+                          onChanged: saveImmediately,
+                          onSubmitted: requestEditorFocus,
+                        ),
                         Gap(8.0),
                         Expanded(child: contentEditor),
                       ],
@@ -202,8 +322,8 @@ class _EditorState extends ConsumerState<EditorPage> {
                   SafeArea(
                     child: Column(
                       children: [
-                        if (showLabelsList) EditorLabelsList(readOnly: readOnly),
-                        if (toolbar != null && isEditorInEditMode && !currentNote.deleted) toolbar,
+                        if (showLabelsList) EditorLabelsList(note: note, readOnly: readOnly),
+                        if (toolbar != null && isEditorInEditMode && !note.deleted) toolbar,
                       ],
                     ),
                   ),
@@ -212,21 +332,28 @@ class _EditorState extends ConsumerState<EditorPage> {
             );
 
             // If the note should not be locked, directly return the editor
-            if (!currentNote.requiresAuthentication) {
+            if (!note.requiresAuthentication) {
               return editor;
             }
 
             return ValueListenableBuilder(
               valueListenable: lockNoteNotifier,
               builder: (context, locked, child) {
-                return locked
-                    ? LockPage(
-                        back: false,
-                        lockNotifier: lockNoteNotifier,
-                        description: context.l.lock_page_description_note,
-                        reason: context.l.lock_page_reason_note,
-                      )
-                    : editor;
+                if (!locked) {
+                  return editor;
+                }
+
+                // The lock page immediately asks to authenticate: wait until this editor is not below another one
+                if (!(ModalRoute.isCurrentOf(context) ?? true)) {
+                  return const LoadingPlaceholder();
+                }
+
+                return LockPage(
+                  back: false,
+                  lockNotifier: lockNoteNotifier,
+                  description: context.l.lock_page_description_note,
+                  reason: context.l.lock_page_reason_note,
+                );
               },
             );
           },

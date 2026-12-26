@@ -11,6 +11,7 @@ import '../../common/enums/mime_type.dart';
 import '../../common/extensions/build_context_extension.dart';
 import '../../common/extensions/date_time_extensions.dart';
 import '../../common/extensions/iterable_extension.dart';
+import '../../common/files/encryption_utils.dart';
 import '../../common/files/files_utils.dart';
 import '../../common/preferences/preference_key.dart';
 import '../../common/preferences/preferences_wrapper.dart';
@@ -18,6 +19,8 @@ import '../../common/system_utils.dart';
 import '../../common/ui/snack_bar_utils.dart';
 import '../../models/label/label.dart';
 import '../../models/note/note.dart';
+import '../../models/note/note_format.dart';
+import '../../models/note/note_status.dart';
 import '../../models/note/types/note_type.dart';
 import '../../pages/settings/dialogs/auto_export_password_dialog.dart';
 import '../labels/labels_service.dart';
@@ -64,7 +67,13 @@ class ManualBackupService {
     final labels = labelsAsJson.map((labelAsJson) => Label.fromJson(labelAsJson)).toList();
     final notesAsJson = importedJson.getList<dynamic>("notes");
     final encrypted = importedJson.tryGetBool("encrypted") ?? false;
-    final importedNotes = await _importNotes(context, notesAsJson, encrypted, labels);
+    final importedNotes = await _importNotes(
+      context,
+      notesAsJson,
+      encrypted,
+      importedJson[EncryptionUtils.parametersKey],
+      labels,
+    );
     if (!importedNotes) {
       return false;
     }
@@ -74,14 +83,25 @@ class ManualBackupService {
     return true;
   }
 
-  Future<bool> _importNotes(BuildContext context, List<dynamic> notesAsJson, bool encrypted, List<Label> labels) async {
+  /// Imports the [notesAsJson] with the [labels].
+  ///
+  /// If they are [encrypted], asks for the password and decrypts them with the [encryptionParameters] of the export
+  /// (`null` for the exports before 2.4.0, whose key is the password).
+  Future<bool> _importNotes(
+    BuildContext context,
+    List<dynamic> notesAsJson,
+    bool encrypted,
+    Object? encryptionParameters,
+    List<Label> labels,
+  ) async {
     List<Note> notes = [];
 
     for (final noteAsJson in notesAsJson) {
       _fixStatus(noteAsJson);
     }
 
-    if (encrypted && context.mounted) {
+    var decryptedNotesAsJson = notesAsJson;
+    if (encrypted) {
       final password = await showAdaptiveDialog<String>(
         context: context,
         useRootNavigator: false,
@@ -96,32 +116,7 @@ class ManualBackupService {
       }
 
       try {
-        for (final noteAsJsonEncrypted in notesAsJson) {
-          final noteType = NoteType.values.byNameOrNull(noteAsJsonEncrypted['type']);
-
-          // If the note type is null, it's an export from before v2.0.0 when only rich text notes were available
-          if (noteType == null) {
-            if (RichTextNote.isFleatherData(noteAsJsonEncrypted['content'] as String, password)) {
-              notes.add(RichTextNote.fromJsonEncrypted(noteAsJsonEncrypted, password));
-            } else {
-              logger.w(
-                'Imported an encrypted note without a type as a plain text note because its content is not fleather data',
-              );
-              notes.add(PlainTextNote.fromJsonEncrypted(noteAsJsonEncrypted, password));
-            }
-          } else {
-            switch (noteType) {
-              case NoteType.plainText:
-                notes.add(PlainTextNote.fromJsonEncrypted(noteAsJsonEncrypted, password));
-              case NoteType.markdown:
-                notes.add(MarkdownNote.fromJsonEncrypted(noteAsJsonEncrypted, password));
-              case NoteType.richText:
-                notes.add(RichTextNote.fromJsonEncrypted(noteAsJsonEncrypted, password));
-              case NoteType.checklist:
-                notes.add(ChecklistNote.fromJsonEncrypted(noteAsJsonEncrypted, password));
-            }
-          }
-        }
+        decryptedNotesAsJson = await EncryptionUtils().decryptNotes(password, notesAsJson, encryptionParameters);
       } catch (exception, stackTrace) {
         logger.e(exception.toString(), exception, stackTrace);
 
@@ -131,32 +126,32 @@ class ManualBackupService {
 
         return false;
       }
-    } else {
-      for (final noteAsJson in notesAsJson) {
-        final noteType = NoteType.values.byNameOrNull(noteAsJson['type']);
+    }
 
-        // If the note type is null, it's an export from before v2.0.0 when only rich text notes were available
-        if (noteType == null) {
-          _addRichTextNote(
-            noteAsJson,
-            notes,
-            'Imported a note without a type as a plain text note because its content is not fleather data',
-          );
-        } else {
-          switch (noteType) {
-            case NoteType.plainText:
-              notes.add(PlainTextNote.fromJson(noteAsJson));
-            case NoteType.markdown:
-              notes.add(MarkdownNote.fromJson(noteAsJson));
-            case NoteType.richText:
-              _addRichTextNote(
-                noteAsJson,
-                notes,
-                'Imported a rich text note as a plain text note because its content is not fleather data',
-              );
-            case NoteType.checklist:
-              notes.add(ChecklistNote.fromJson(noteAsJson));
-          }
+    for (final noteAsJson in decryptedNotesAsJson) {
+      final noteType = NoteType.values.byNameOrNull(noteAsJson['type']);
+
+      // If the note type is null, it's an export from before v2.0.0 when only rich text notes were available
+      if (noteType == null) {
+        _addRichTextNote(
+          noteAsJson,
+          notes,
+          'Imported a note without a type as a plain text note because its content is not fleather data',
+        );
+      } else {
+        switch (noteType) {
+          case NoteType.plainText:
+            notes.add(PlainTextNote.fromJson(noteAsJson));
+          case NoteType.markdown:
+            notes.add(MarkdownNote.fromJson(noteAsJson));
+          case NoteType.richText:
+            _addRichTextNote(
+              noteAsJson,
+              notes,
+              'Imported a rich text note as a plain text note because its content is not fleather data',
+            );
+          case NoteType.checklist:
+            notes.add(ChecklistNote.fromJson(noteAsJson));
         }
       }
     }
@@ -252,9 +247,12 @@ class ManualBackupService {
     final version = SystemUtils().appVersion;
     final buildNumber = SystemUtils().buildNumber;
 
-    var notes = await _notesService.getAll();
+    var notesAsJson = (await _notesService.getAll()).map((note) => note.toJson()).toList();
+    Map<String, dynamic>? encryptionParameters;
     if (encrypt) {
-      notes = notes.map((note) => note.encrypted(password!)).toList();
+      final encryptedNotes = await EncryptionUtils().encryptNotes(password!, notesAsJson);
+      notesAsJson = encryptedNotes.notes;
+      encryptionParameters = encryptedNotes.parameters;
     }
 
     final labels = await _labelsService.getAll();
@@ -265,7 +263,8 @@ class ManualBackupService {
       'version': version,
       'build_number': buildNumber,
       'encrypted': encrypt,
-      'notes': notes,
+      EncryptionUtils.parametersKey: ?encryptionParameters,
+      'notes': notesAsJson,
       'labels': labels,
       'preferences': preferences,
     };
@@ -282,7 +281,7 @@ class ManualBackupService {
   /// Automatically exports all the notes in a JSON file.
   ///
   /// If [encrypt] is enabled, the title and the content of the notes is encrypted with the [password].
-  Future<bool> autoExportAsJson(bool encrypt, String password) async {
+  Future<bool> autoExportAsJson(bool encrypt, String? password) async {
     return await _exportAsJson(
       encrypt: encrypt,
       password: password,
@@ -311,10 +310,16 @@ class ManualBackupService {
     );
   }
 
-  /// Exports all the notes separately in Markdown files, stored in a ZIP archive.
+  /// Exports all the notes separately in files in the [format], stored in a ZIP archive.
+  ///
+  /// The files are sorted in a folder per status of the notes. In Markdown, the visible labels of each note are
+  /// written before its title.
   ///
   /// First asks the user to pick a directory where to save the export file.
-  Future<bool> exportAsMarkdown() async {
+  Future<bool> exportAsZip(BuildContext context, NoteFormat format) async {
+    // Get the titles of the folders before the asynchronous gaps
+    final folders = {for (final status in NoteStatus.values) status: sanitizeFilename(status.title(context))};
+
     final exportDirectory = await selectDirectory();
 
     if (exportDirectory == null) {
@@ -322,18 +327,17 @@ class ManualBackupService {
     }
 
     final notes = await _notesService.getAll();
+    final fileNames = format.fileNames(notes);
     final archive = Archive();
 
-    for (final note in notes) {
-      final markdown = '${note.labelsAsMarkdown}\n\n${note.contentAsMarkdown}';
-      final bytes = utf8.encode(markdown);
+    for (final (index, note) in notes.indexed) {
+      var content = format.format(note);
+      if (format == NoteFormat.markdown && note.labelsNamesVisibleSorted.isNotEmpty) {
+        content = '${note.labelsAsMarkdown}\n\n$content';
+      }
+      final bytes = utf8.encode(content);
 
-      final filenameWithoutExtension = '${note.title} (${note.createdTime.filename})'.trim();
-      final filenameWithoutExtensionSanitized = sanitizeFilename(filenameWithoutExtension);
-
-      final folder = note.status.title;
-
-      final filename = '$folder/$filenameWithoutExtensionSanitized.${MimeType.markdown.extension}';
+      final filename = '${folders[note.status]}/${fileNames[index]}';
 
       archive.addFile(ArchiveFile(filename, bytes.length, bytes));
     }

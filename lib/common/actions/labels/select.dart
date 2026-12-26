@@ -26,4 +26,6 @@ void exitLabelsSelectionMode(WidgetRef ref) {
   unselectAllLabels(ref);
 
   isLabelsSelectionModeNotifier.value = false;
+
+  canPopNotifier.update();
 }

@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:is_first_run/is_first_run.dart';
 import 'package:isar_community/isar.dart';
 
@@ -5,10 +6,14 @@ import '../../common/constants/constants.dart';
 import '../../common/constants/environment.dart';
 import '../../common/constants/labels.dart';
 import '../../common/constants/notes.dart';
+import '../../common/preferences/enums/sort_method.dart';
+import '../../common/preferences/preference_key.dart';
 import '../../models/label/label.dart';
 import '../../models/note/note.dart';
 import '../../models/note/note_status.dart';
+import '../../models/note/types/note_type.dart';
 import '../database_service.dart';
+import 'notes_search.dart';
 
 /// Service for the notes database.
 ///
@@ -139,57 +144,63 @@ class NotesService {
     ];
   }
 
-  /// Returns all the notes with the [notesStatus] that match the [search].
+  /// The maximum number of notes returned by a search because of their content (all the title matches are returned).
+  static const searchLimit = 50;
+
+  /// The minimum number of characters of a search to look in the content of the notes, and not only in their title.
+  static const contentSearchMinimumLength = 2;
+
+  /// Returns the notes with the [notesStatus] that match the [search]: all the title matches, then at most
+  /// [searchLimit] content matches.
+  ///
+  /// A note matches when each word of the [search] starts a word of its title, or is contained in its content (except
+  /// for the notes that require an authentication). The notes whose title matches come first. The content is only
+  /// searched if the [search] has at least [contentSearchMinimumLength] characters.
   ///
   /// If [label] is set, the search should be performed on the notes that have that label.
+  ///
+  /// The search runs in an isolate, so that it doesn't freeze the interface. The notes are loaded here by their IDs.
   Future<List<Note>> search(String search, NoteStatus notesStatus, String? label) async {
-    final searchWords = Isar.splitWords(search.toLowerCase());
+    final words = Isar.splitWords(search.toLowerCase());
 
-    final statusArchivedFilter = notesStatus == NoteStatus.archived;
-    final statusDeletedFilter = notesStatus == NoteStatus.deleted;
+    if (words.isEmpty) {
+      return [];
+    }
+
+    final SearchParameters parameters = (
+      databaseName: DatabaseService.databaseName,
+      databaseDirectory: DatabaseService().databaseDirectory,
+      words: words,
+      archived: notesStatus == NoteStatus.archived,
+      deleted: notesStatus == NoteStatus.deleted,
+      label: label,
+      lockNote: PreferenceKey.lockNote.preferenceOrDefault,
+      lockLabel: PreferenceKey.lockLabel.preferenceOrDefault,
+      sortMethod: SortMethod.fromPreference(),
+      sortAscending: PreferenceKey.sortAscending.preferenceOrDefault,
+      contentLimit: search.trim().length < contentSearchMinimumLength ? 0 : searchLimit,
+    );
+
+    final results = await searchNotesInIsolate(parameters);
 
     return [
-      ...await (_plainTextNotes
-          .filter()
-          .archivedEqualTo(statusArchivedFilter)
-          .deletedEqualTo(statusDeletedFilter)
-          .optional(label != null, (q) => q.labels((q2) => q2.nameEqualTo(label!)))
-          .allOf<String, PlainTextNote>(
-            searchWords,
-            (q, word) => q.group((q2) => q2.titleIndexedElementStartsWith(word)),
-          )
-          .findAll()),
-      ...await (_markdownNotes
-          .filter()
-          .archivedEqualTo(statusArchivedFilter)
-          .deletedEqualTo(statusDeletedFilter)
-          .optional(label != null, (q) => q.labels((q2) => q2.nameEqualTo(label!)))
-          .allOf<String, MarkdownNote>(
-            searchWords,
-            (q, word) => q.group((q2) => q2.titleIndexedElementStartsWith(word)),
-          )
-          .findAll()),
-      ...await (_richTextNotes
-          .filter()
-          .archivedEqualTo(statusArchivedFilter)
-          .deletedEqualTo(statusDeletedFilter)
-          .optional(label != null, (q) => q.labels((q2) => q2.nameEqualTo(label!)))
-          .allOf<String, RichTextNote>(
-            searchWords,
-            (q, word) => q.group((q2) => q2.titleIndexedElementStartsWith(word)),
-          )
-          .findAll()),
-      ...await (_checklistNotes
-          .filter()
-          .archivedEqualTo(statusArchivedFilter)
-          .deletedEqualTo(statusDeletedFilter)
-          .optional(label != null, (q) => q.labels((q2) => q2.nameEqualTo(label!)))
-          .allOf<String, ChecklistNote>(
-            searchWords,
-            (q, word) => q.group((q2) => q2.titleIndexedElementStartsWith(word)),
-          )
-          .findAll()),
+      ...(await _getAllByResults(results.titleMatches)).sorted(),
+      ...(await _getAllByResults(results.contentMatches)).sorted(),
     ];
+  }
+
+  /// Returns the notes of the search [results], from their collection.
+  Future<List<Note>> _getAllByResults(List<SearchResult> results) async {
+    List<int> ids(NoteType type) => results.where((result) => result.type == type).map((r) => r.isarId).toList();
+
+    final notes = <Note?>[
+      ...await _plainTextNotes.getAll(ids(NoteType.plainText)),
+      ...await _markdownNotes.getAll(ids(NoteType.markdown)),
+      ...await _richTextNotes.getAll(ids(NoteType.richText)),
+      ...await _checklistNotes.getAll(ids(NoteType.checklist)),
+    ];
+
+    return notes.nonNulls.toList();
   }
 
   /// Puts the [note] in the database.
@@ -213,6 +224,35 @@ class NotesService {
     await _database.writeTxn(() => _putAllInTransaction(notes));
   }
 
+  /// Applies the [change] to each of the [notes], then puts them in the database.
+  ///
+  /// The [change] is applied inside the transaction, so that a write that is already waiting doesn't save it.
+  Future<void> update(List<Note> notes, void Function(Note note) change) async {
+    await _database.writeTxn(() async {
+      notes.forEach(change);
+      await _putAllInTransaction(notes);
+    });
+  }
+
+  /// Applies the [change] to the current version in the database of each of the [notes], then puts them back.
+  ///
+  /// The [notes] themselves are neither changed nor saved, as their content can be outdated. Those that are not in the
+  /// database anymore are ignored. If one of them is the [openNote], this instance is changed and saved instead, as the
+  /// editor holds its latest content and will save it again.
+  ///
+  /// Returns the notes that were changed.
+  Future<List<Note>> updateCurrent(Iterable<Note> notes, void Function(Note note) change, {Note? openNote}) async {
+    final ids = notes.map((note) => note.isarId).toList();
+
+    return await _database.writeTxn(() async {
+      final currentNotes = [for (final note in await getAllByIds(ids)) note == openNote ? openNote! : note];
+      currentNotes.forEach(change);
+      await _putAllInTransaction(currentNotes);
+
+      return currentNotes;
+    });
+  }
+
   /// Puts the [notes] in their collections. Must be called inside a write transaction, since Isar cannot nest them.
   Future<void> _putAllInTransaction(List<Note> notes) async {
     await _plainTextNotes.putAll(notes.whereType<PlainTextNote>().toList());
@@ -234,6 +274,8 @@ class NotesService {
   Future<void> addLabels(List<Note> notes, Iterable<Label> labels) async {
     await _database.writeTxn(() async {
       for (final note in notes) {
+        // Saving links that are not loaded marks them as loaded with only the added labels, without the existing ones
+        await note.labels.load();
         note.labels.addAll(labels);
         await note.labels.save();
       }
@@ -286,17 +328,36 @@ class NotesService {
 
   /// Deletes the [notes] from the database.
   Future<void> deleteAll(List<Note> notes) async {
+    await _database.writeTxn(() => _deleteAllInTransaction(notes));
+  }
+
+  /// Deletes the [notes] that are empty in the database, and returns the ones that are not in it anymore.
+  ///
+  /// The [notes] can be outdated copies of notes that now have some content, so only the database is trusted. It is read
+  /// in the same transaction as the deletion, so that no save can happen in between.
+  Future<List<Note>> deleteAllEmpty(List<Note> notes) async {
+    return await _database.writeTxn(() async {
+      final savedNotes = await getAllByIds(notes.map((note) => note.isarId).toList());
+      final notesToKeep = savedNotes.where((note) => !note.isEmpty).toSet();
+      final notesToDelete = notes.where((note) => !notesToKeep.contains(note)).toList();
+
+      await _deleteAllInTransaction(notesToDelete);
+
+      return notesToDelete;
+    });
+  }
+
+  /// Deletes the [notes] from their collections. Must be called inside a write transaction, since Isar cannot nest them.
+  Future<void> _deleteAllInTransaction(List<Note> notes) async {
     final plainTextNotesIds = notes.whereType<PlainTextNote>().map((note) => note.isarId).toList();
     final markdownNotesIds = notes.whereType<MarkdownNote>().map((note) => note.isarId).toList();
     final richTextNotesIds = notes.whereType<RichTextNote>().map((note) => note.isarId).toList();
     final checklistNotesIds = notes.whereType<ChecklistNote>().map((note) => note.isarId).toList();
 
-    await _database.writeTxn(() async {
-      await _plainTextNotes.deleteAll(plainTextNotesIds);
-      await _markdownNotes.deleteAll(markdownNotesIds);
-      await _richTextNotes.deleteAll(richTextNotesIds);
-      await _checklistNotes.deleteAll(checklistNotesIds);
-    });
+    await _plainTextNotes.deleteAll(plainTextNotesIds);
+    await _markdownNotes.deleteAll(markdownNotesIds);
+    await _richTextNotes.deleteAll(richTextNotesIds);
+    await _checklistNotes.deleteAll(checklistNotesIds);
   }
 
   /// Deletes all the deleted notes from the database.

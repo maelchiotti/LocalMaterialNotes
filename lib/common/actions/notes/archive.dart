@@ -9,18 +9,12 @@ import '../../dialogs/confirmation_dialog.dart';
 import '../../extensions/build_context_extension.dart';
 import '../../ui/snack_bar_utils.dart';
 import 'select.dart';
-import 'unarchive.dart';
+import 'undo.dart';
 
 /// Archives the [note].
 ///
 /// Returns `true` if the [note] was archived, `false` otherwise.
-Future<bool> archiveNote(
-  BuildContext context,
-  WidgetRef ref, {
-  required Note note,
-  bool pop = false,
-  bool cancel = true,
-}) async {
+Future<bool> archiveNote(BuildContext context, WidgetRef ref, {required Note note, bool pop = false}) async {
   if (!await askForConfirmation(
     context,
     context.l.dialog_archive,
@@ -37,16 +31,21 @@ Future<bool> archiveNote(
 
   currentNoteNotifier.value = null;
 
+  final restoreStates = {note: note.captureState()};
+
   final succeeded = await ref.read(notesProvider(status: note.status, label: currentLabelFilter).notifier).setArchived([
     note,
   ], true);
 
-  if (succeeded && cancel && context.mounted) {
+  if (!succeeded) {
+    SnackBarUtils().showChangeNotSaved();
+  }
+
+  if (succeeded && context.mounted) {
     SnackBarUtils().show(
       context,
       text: context.l.snack_bar_archived(1),
-      onCancel: (globalRef) async =>
-          await unarchiveNote(rootNavigatorKey.currentContext!, globalRef, note: note, cancel: false),
+      onCancel: (globalRef) => undoNotesAction(globalRef, restoreStates),
     );
   }
 
@@ -56,7 +55,12 @@ Future<bool> archiveNote(
 /// Archives the [notes].
 ///
 /// Returns `true` if the [notes] were archived, `false` otherwise.
-Future<bool> archiveNotes(BuildContext context, WidgetRef ref, {required List<Note> notes, bool cancel = true}) async {
+Future<bool> archiveNotes(BuildContext context, WidgetRef ref, {required List<Note> notes}) async {
+  // The selection can be empty, as unselecting all the notes doesn't exit the selection mode
+  if (notes.isEmpty) {
+    return false;
+  }
+
   if (!await askForConfirmation(
     context,
     context.l.dialog_archive,
@@ -66,20 +70,28 @@ Future<bool> archiveNotes(BuildContext context, WidgetRef ref, {required List<No
     return false;
   }
 
+  // Archiving the notes changes their status
+  final notesStatus = notes.first.status;
+
+  final restoreStates = {for (final note in notes) note: note.captureState()};
+
   final succeeded = await ref
-      .read(notesProvider(status: notes.first.status, label: currentLabelFilter).notifier)
+      .read(notesProvider(status: notesStatus, label: currentLabelFilter).notifier)
       .setArchived(notes, true);
 
   if (context.mounted) {
-    exitNotesSelectionMode(context, ref, notesStatus: notes.first.status);
+    exitNotesSelectionMode(context, ref, notesStatus: notesStatus);
   }
 
-  if (succeeded && cancel && context.mounted) {
+  if (!succeeded) {
+    SnackBarUtils().showChangeNotSaved();
+  }
+
+  if (succeeded && context.mounted) {
     SnackBarUtils().show(
       context,
       text: context.l.snack_bar_archived(notes.length),
-      onCancel: (globalRef) async =>
-          await unarchiveNotes(rootNavigatorKey.currentContext!, globalRef, notes: notes, cancel: false),
+      onCancel: (globalRef) => undoNotesAction(globalRef, restoreStates),
     );
   }
 
