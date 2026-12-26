@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:local_auth/local_auth.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:restart_app/restart_app.dart';
 
 import '../../models/note/note.dart';

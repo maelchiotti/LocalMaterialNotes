@@ -1,12 +1,10 @@
 import 'dart:async';
 
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart' as framework;
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:markdown/markdown.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../../../common/constants/paddings.dart';
 import '../../../../common/extensions/build_context_extension.dart';
@@ -84,8 +82,7 @@ class _MarkdownEditorState extends ConsumerState<MarkdownEditor> {
                 EmojiSyntax(),
                 ...ExtensionSet.gitHubFlavored.inlineSyntaxes,
               ]),
-              // flutter_markdown_plus still takes the theme of the Material library of the framework
-              styleSheet: MarkdownStyleSheet.fromTheme(framework.Theme.of(context)).copyWith(
+              styleSheet: MarkdownStyleSheet.fromTheme(theme).copyWith(
                 blockquoteDecoration: BoxDecoration(
                   color: theme.colorScheme.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(2.0),

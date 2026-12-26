@@ -1,6 +1,6 @@
 // ignore_for_file: public_member_api_docs
 
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import '../../extensions/build_context_extension.dart';
 import '../../extensions/iterable_extension.dart';

@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:simple_icons/simple_icons.dart';
 
 import '../../common/enums/mime_type.dart';

@@ -11,6 +11,10 @@ analyzer:
     - '**.g.dart'
     - build/**
     - android/**
+  errors:
+    # Flutter deprecates its Material and Cupertino libraries for material_ui and cupertino_ui. To remove with the
+    # migration: https://github.com/maelchiotti/LocalMaterialNotes/issues/688
+    deprecated_member_use: ignore
   language:
     strict-inference: true
 

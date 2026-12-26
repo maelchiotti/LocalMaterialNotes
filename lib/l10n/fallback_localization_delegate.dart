@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 /// Localization delegate with a fallback.
 class FallbackLocalizationDelegate<T> extends LocalizationsDelegate<T> {
@@ -15,13 +15,11 @@ class FallbackLocalizationDelegate<T> extends LocalizationsDelegate<T> {
   bool isSupported(Locale locale) => true;
 
   @override
-  Future<T> load(Locale locale) {
-    // Not `async`: an asynchronous delegate leaves every `Localizations` that loads it empty for a frame, and the
-    // navigator has to be built at the first layout. The targets are generated, they fail synchronously
+  Future<T> load(Locale locale) async {
     try {
-      return target.load(locale);
+      return await target.load(locale);
     } catch (e) {
-      return target.load(_fallbackLocale);
+      return await target.load(_fallbackLocale);
     }
   }
 

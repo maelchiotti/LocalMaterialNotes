@@ -1,6 +1,6 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../../../pages/labels/enums/labels_filter.dart';
 import '../../../../providers/labels/labels/labels_provider.dart';

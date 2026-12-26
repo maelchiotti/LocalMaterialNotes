@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:string_validator/string_validator.dart';
 
 import '../../../common/extensions/build_context_extension.dart';

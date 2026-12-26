@@ -1,7 +1,7 @@
 import 'package:fleather/fleather.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../../../models/note/note.dart';
 import '../../../../models/note/note_status.dart';

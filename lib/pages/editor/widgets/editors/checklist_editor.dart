@@ -1,8 +1,6 @@
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart' as framework;
+import 'package:flutter/material.dart';
 import 'package:flutter_checklist/checklist.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../../../models/note/note.dart';
 
@@ -54,19 +52,15 @@ class _ChecklistEditorState extends ConsumerState<ChecklistEditor> {
     return Column(
       children: [
         Expanded(
-          // The checklist still uses the Material library of the framework, which needs an ancestor of its own
-          child: framework.Material(
-            type: framework.MaterialType.transparency,
-            child: Checklist(
-              lines: widget.note.checklistLines,
-              enabled: !widget.readOnly,
-              toggleable: canToggleAndReorder,
-              reorderable: canToggleAndReorder,
-              autofocusFirstLine: widget.isNewNote,
-              textInputAction: TextInputAction.newline,
-              textCapitalization: TextCapitalization.sentences,
-              onChanged: (checklistLines) => onChanged(checklistLines),
-            ),
+          child: Checklist(
+            lines: widget.note.checklistLines,
+            enabled: !widget.readOnly,
+            toggleable: canToggleAndReorder,
+            reorderable: canToggleAndReorder,
+            autofocusFirstLine: widget.isNewNote,
+            textInputAction: TextInputAction.newline,
+            textCapitalization: TextCapitalization.sentences,
+            onChanged: (checklistLines) => onChanged(checklistLines),
           ),
         ),
       ],
