@@ -22,6 +22,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Allow encryption passwords of any length for the backups, as long as they are strong.
 - Strengthen the encryption of the backups. Encrypted backups made with this version cannot be imported by older versions.
 - Wrap the long lines of the checklists instead of keeping them on a single line.
+- Update Flutter, Android and the dependencies.
 
 ### Fixed
 
