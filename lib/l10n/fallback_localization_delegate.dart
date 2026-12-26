@@ -15,11 +15,13 @@ class FallbackLocalizationDelegate<T> extends LocalizationsDelegate<T> {
   bool isSupported(Locale locale) => true;
 
   @override
-  Future<T> load(Locale locale) async {
+  Future<T> load(Locale locale) {
+    // Not `async`: an asynchronous delegate leaves every `Localizations` that loads it empty for a frame, and the
+    // navigator has to be built at the first layout. The targets are generated, they fail synchronously
     try {
-      return await target.load(locale);
+      return target.load(locale);
     } catch (e) {
-      return await target.load(_fallbackLocale);
+      return target.load(_fallbackLocale);
     }
   }
 
