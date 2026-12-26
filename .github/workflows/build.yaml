@@ -20,7 +20,7 @@ jobs:
       - name: Setup Java
         uses: actions/setup-java@v6
         with:
-          java-version: '25'
+          java-version: '21'
           distribution: 'temurin'
       - name: Read Android NDK version
         run: |
@@ -59,7 +59,7 @@ jobs:
       - name: Setup Java
         uses: actions/setup-java@v6
         with:
-          java-version: '25'
+          java-version: '21'
           distribution: 'temurin'
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
